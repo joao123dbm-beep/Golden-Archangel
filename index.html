@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Golden Archangel</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+:root{
+  --bg:#040300;--s1:#080600;
+  --g:#f5c842;--g2:#e0a800;--g3:#fffbe6;--gd:#b8860b;
+  --red:#ff3b5c;--ye:#ffcc00;--gr:#4ade80;--pu:#c084fc;
+  --tx:#d4c9a8;--mu:#4a4535;
+  --nh:56px;
+  --orb:'Orbitron',monospace;--mo:'Share Tech Mono',monospace;--raj:'Rajdhani',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{display:flex;flex-direction:column;max-width:430px;margin:0 auto;font-family:var(--raj)}
+
+canvas#bgc{position:fixed;top:0;left:50%;transform:translateX(-50%);width:430px;height:100%;z-index:0;pointer-events:none;opacity:.06}
+
+.scr{display:none;width:100%;height:100%;position:relative;z-index:1;flex-direction:column}
+.scr.on{display:flex}
+
+/* ══════════════════════════
+   LOGIN
+══════════════════════════ */
+#sLogin{
+  background:radial-gradient(ellipse at 50% 0%,#181000 0%,#040300 60%);
+  overflow:hidden;
+  flex-direction:column;
+  align-items:center;
+}
+
+/* HUDs topo */
+.hud-tl{position:absolute;top:10px;left:10px;z-index:30;display:flex;align-items:center;gap:7px;background:rgba(4,3,0,.9);border:1px solid rgba(245,200,66,.3);border-radius:8px;padding:6px 10px}
+.hud-tr{position:absolute;top:10px;right:10px;z-index:30;background:rgba(4,3,0,.9);border:1px solid rgba(245,200,66,.3);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:7px}
+.hud-shield{width:24px;height:24px;background:linear-gradient(135deg,var(--gd),var(--g));border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.hud-t1{font-family:var(--orb);font-size:7px;color:var(--g);letter-spacing:1px}
+.hud-t2{font-family:var(--mo);font-size:6px;color:var(--mu)}
+.hud-lvl-box{background:linear-gradient(135deg,var(--gd),var(--g));border-radius:4px;padding:2px 7px;font-family:var(--orb);font-size:9px;color:#000;font-weight:900;text-align:center}
+
+/* Área do arcanjo — ocupa topo */
+.angel-area{
+  position:relative;
+  width:100%;
+  height:42%;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  pointer-events:none;
+  z-index:5;
+}
+.angel-beam{position:absolute;top:0;left:50%;transform:translateX(-50%);width:2px;height:100%;background:linear-gradient(180deg,rgba(245,200,66,.8),rgba(245,200,66,.2),transparent);box-shadow:0 0 15px #f5c842,0 0 30px rgba(245,200,66,.3);animation:beamPulse 2.5s ease-in-out infinite}
+@keyframes beamPulse{0%,100%{opacity:.5}50%{opacity:1}}
+.angel-ring{position:absolute;border-radius:50%;border:1px solid rgba(245,200,66,.15);animation:rr linear infinite}
+.ar1{width:180px;height:180px;top:50%;left:50%;margin:-90px 0 0 -90px;animation-duration:30s}
+.ar2{width:130px;height:130px;top:50%;left:50%;margin:-65px 0 0 -65px;border-style:dashed;animation-duration:20s;animation-direction:reverse}
+@keyframes rr{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.angel-star{position:absolute;top:4%;left:50%;transform:translateX(-50%);font-size:28px;filter:drop-shadow(0 0 12px #f5c842);animation:starP 2s ease-in-out infinite;line-height:1}
+@keyframes starP{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.15);filter:drop-shadow(0 0 24px #f5c842)}}
+.angel-fig{position:absolute;bottom:0;left:50%;transform:translateX(-50%);animation:afloat 4s ease-in-out infinite}
+@keyframes afloat{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-8px)}}
+.angel-glow{position:absolute;bottom:0;left:20%;right:20%;height:50px;background:radial-gradient(ellipse at 50% 100%,rgba(245,200,66,.2),transparent 70%)}
+/* Partículas */
+.pt{position:absolute;border-radius:50%;animation:ptfly linear infinite;opacity:0}
+@keyframes ptfly{0%{opacity:0;transform:translateY(0)}20%{opacity:1}80%{opacity:.5}100%{opacity:0;transform:translateY(-80px)}}
+
+/* Fade entre arcanjo e formulário */
+.angel-fade{position:absolute;bottom:0;left:0;right:0;height:40%;background:linear-gradient(180deg,transparent,rgba(4,3,0,.98));z-index:6;pointer-events:none}
+
+/* Formulário de login */
+.lform-wrap{
+  width:100%;
+  padding:0 16px 16px;
+  z-index:10;
+  position:relative;
+  flex-shrink:0;
+}
+.lt-title{font-family:var(--orb);font-size:20px;color:var(--g);font-weight:900;letter-spacing:2px;text-align:center;text-shadow:0 0 20px rgba(245,200,66,.4);margin-bottom:4px}
+.lt-divider{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
+.lt-line{width:50px;height:1px}
+.lt-line.a{background:linear-gradient(90deg,transparent,var(--gd))}
+.lt-line.b{background:linear-gradient(90deg,var(--gd),transparent)}
+.lt-sub{font-family:var(--orb);font-size:8px;color:var(--mu);letter-spacing:3px}
+
+.lbox{background:rgba(6,5,0,.95);border:1px solid rgba(245,200,66,.25);border-radius:12px;padding:14px 13px;margin-bottom:10px;box-shadow:0 0 20px rgba(245,200,66,.06)}
+.lbox::before{content:'';display:block;height:1px;background:linear-gradient(90deg,transparent,var(--g),transparent);margin-bottom:12px}
+.lfl{font-family:var(--orb);font-size:8px;color:var(--g);letter-spacing:2px;margin-bottom:5px;text-transform:uppercase}
+.lfr{display:flex;align-items:center;background:#070500;border:1px solid rgba(245,200,66,.2);border-radius:10px;margin-bottom:11px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.lfr:focus-within{border-color:var(--g);box-shadow:0 0 10px rgba(245,200,66,.2)}
+.lfi{width:38px;height:42px;background:#0f0c00;border-right:1px solid rgba(245,200,66,.15);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;border-radius:0}
+.lfin{flex:1;background:transparent;border:none;padding:0 11px;color:var(--g3);font-family:var(--mo);font-size:13px;outline:none;height:42px}
+.lfin::placeholder{color:#2a2515;font-size:10px;letter-spacing:1px}
+.lerr{font-family:var(--mo);font-size:10px;color:var(--red);text-align:center;display:none;margin-bottom:8px;animation:shk .3s}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+.lbtn{width:100%;background:linear-gradient(135deg,#a07500,var(--g),#a07500);color:#000;font-family:var(--orb);font-size:13px;font-weight:900;letter-spacing:4px;border:none;border-radius:50px;padding:13px;cursor:pointer;box-shadow:0 0 20px rgba(245,200,66,.3),0 0 40px rgba(245,200,66,.1);transition:box-shadow .2s;position:relative;overflow:hidden}
+.lbtn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);transform:translateX(-100%);transition:transform .5s}
+.lbtn:hover::after{transform:translateX(100%)}
+.lbtn:hover{box-shadow:0 0 35px rgba(245,200,66,.5)}
+
+.lstats{display:flex;justify-content:space-around;padding:10px 0 6px;border-top:1px solid rgba(245,200,66,.1);margin-top:8px}
+.lstat{display:flex;flex-direction:column;align-items:center;gap:2px}
+.lstat-ico{font-size:14px;color:var(--gd)}
+.lstat-lbl{font-family:var(--mo);font-size:6px;color:var(--mu);letter-spacing:.5px;text-transform:uppercase;text-align:center}
+.lstat-val{font-family:var(--orb);font-size:15px;color:var(--g);font-weight:700}
+.llock{display:flex;justify-content:center;padding-top:8px}
+.llock-in{display:flex;align-items:center;gap:12px}
+.llock-ln{width:40px;height:1px}
+.llock-ln.a{background:linear-gradient(90deg,transparent,var(--gd))}
+.llock-ln.b{background:linear-gradient(90deg,var(--gd),transparent)}
+.llock-ic{width:30px;height:30px;border:1px solid rgba(245,200,66,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(6,5,0,.9);color:var(--gd)}
+
+/* ══════════════════════════
+   APP SHELL
+══════════════════════════ */
+#sApp{background:var(--bg)}
+
+.ahdr{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(4,3,0,.97);border-bottom:1px solid rgba(245,200,66,.15);flex-shrink:0;position:relative;z-index:10}
+.ahdr::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gd),transparent)}
+.ahdr-menu{width:34px;height:34px;border:1px solid rgba(245,200,66,.2);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;background:rgba(6,5,0,.8)}
+.ahdr-menu span{display:block;width:15px;height:1.5px;background:var(--gd);border-radius:1px}
+.ahdr-center{display:flex;flex-direction:column;align-items:center;gap:1px}
+.ahdr-logo-ring-wrap{position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+.alr1{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(245,200,66,.25);animation:rr 8s linear infinite}
+.alr2{position:absolute;inset:4px;border-radius:50%;border:1px dashed rgba(245,200,66,.12);animation:rr 5s linear infinite reverse}
+.ahdr-logo-ic{font-size:18px;filter:drop-shadow(0 0 5px #f5c842);position:relative;z-index:1}
+.ahdr-title{font-family:var(--orb);font-size:9px;color:var(--g);letter-spacing:2px}
+.ahdr-right{background:rgba(6,5,0,.8);border:1px solid rgba(245,200,66,.2);border-radius:8px;padding:4px 8px;display:flex;align-items:center;gap:5px}
+.ahdr-s1{font-family:var(--orb);font-size:7px;color:var(--g);letter-spacing:1px;display:block}
+.ahdr-s2{font-family:var(--mo);font-size:6px;color:var(--mu);display:block}
+
+.ac{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.ac::-webkit-scrollbar{display:none}
+
+/* NAV */
+.nav{display:flex;background:rgba(4,3,0,.98);border-top:1px solid rgba(245,200,66,.12);flex-shrink:0;height:var(--nh);position:relative}
+.nav::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gd),transparent)}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:all .2s;position:relative}
+.ni.on::after{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:linear-gradient(90deg,transparent,var(--g),transparent);border-radius:2px}
+.ni-icon{font-size:16px;color:var(--mu);transition:all .2s}
+.ni-lbl{font-family:var(--orb);font-size:7px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;transition:all .2s}
+.ni.on .ni-icon{color:var(--g);filter:drop-shadow(0 0 5px var(--g))}
+.ni.on .ni-lbl{color:var(--g)}
+
+/* PÁGINAS */
+.pg{display:none;flex-direction:column;gap:12px;padding:12px 12px 16px}
+.pg.on{display:flex}
+
+/* Cards genéricos */
+.gc{background:rgba(6,5,0,.97);border:1px solid rgba(245,200,66,.18);border-radius:10px;position:relative;overflow:hidden}
+.gc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--g) 40%,var(--g) 60%,transparent)}
+.gc-h{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid rgba(245,200,66,.1)}
+.gc-h-ic{font-size:13px;color:var(--gd)}
+.gc-h-t{font-family:var(--orb);font-size:9px;color:var(--g);letter-spacing:2px;text-transform:uppercase}
+.gc-b{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.it{font-size:12px;color:var(--tx);line-height:1.7}
+.it b{color:var(--g)}
+.tag-row{display:flex;flex-wrap:wrap;gap:5px}
+.gtag{font-family:var(--mo);font-size:9px;padding:3px 9px;border:1px solid rgba(245,200,66,.2);border-radius:20px;color:var(--mu);background:#060400}
+.gtag.g{border-color:rgba(245,200,66,.4);color:var(--g);background:rgba(245,200,66,.06);box-shadow:0 0 8px rgba(245,200,66,.1)}
+.gtag.r{border-color:rgba(255,59,92,.4);color:#ff8080;background:rgba(255,59,92,.06);box-shadow:0 0 8px rgba(255,59,92,.1)}
+.warn-bar{background:#0d0a00;border:1px solid rgba(245,200,66,.2);border-radius:8px;padding:8px 10px;display:flex;gap:7px}
+.warn-bar b{color:var(--g)}
+
+/* INÍCIO */
+.ph{text-align:center;padding:6px 0 4px}
+.ph-ic{font-size:44px;filter:sepia(1) saturate(5) hue-rotate(5deg) brightness(.85) drop-shadow(0 0 16px var(--g));animation:afloat 4s ease-in-out infinite;display:block;margin:0 auto 6px}
+.ph-t{font-family:var(--orb);font-size:15px;color:var(--g);letter-spacing:3px;font-weight:900;text-shadow:0 0 16px rgba(245,200,66,.3)}
+.ph-s{font-family:var(--mo);font-size:8px;color:var(--mu);letter-spacing:2px;margin-top:3px}
+.creator-row{display:flex;align-items:center;gap:10px;background:rgba(245,200,66,.04);border:1px solid rgba(245,200,66,.15);border-radius:10px;padding:11px}
+.cr-av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--gd),var(--g));display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;border:2px solid rgba(245,200,66,.3)}
+.cr-n{font-family:var(--orb);font-size:11px;color:var(--g);letter-spacing:1px}
+.cr-r{font-family:var(--mo);font-size:7px;color:var(--mu);margin-top:2px}
+.cr-d{font-size:11px;color:var(--mu);margin-top:2px;line-height:1.5}
+
+/* ANÁLISE */
+.at{text-align:center;padding:6px 0 10px}
+.at-t{font-family:var(--orb);font-size:16px;color:var(--g);font-weight:900;letter-spacing:3px;text-shadow:0 0 14px rgba(245,200,66,.2)}
+.at-s{font-family:var(--orb);font-size:7px;color:var(--mu);letter-spacing:3px;margin-top:3px}
+
+/* Platform cards */
+.pc{background:rgba(6,5,0,.97);border:1px solid rgba(245,200,66,.25);border-radius:12px;display:flex;align-items:stretch;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;margin-bottom:10px;box-shadow:0 0 0 rgba(245,200,66,0)}
+.pc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--g) 35%,var(--g) 65%,transparent)}
+.pc:hover,.pc:active{border-color:var(--g);box-shadow:0 0 20px rgba(245,200,66,.15);transform:translateY(-2px)}
+.pcc{position:absolute;width:10px;height:10px}
+.pcc.tl{top:0;left:0;border-top:1.5px solid var(--g);border-left:1.5px solid var(--g)}
+.pcc.tr{top:0;right:0;border-top:1.5px solid var(--g);border-right:1.5px solid var(--g)}
+.pcc.bl{bottom:0;left:0;border-bottom:1.5px solid var(--g);border-left:1.5px solid var(--g)}
+.pcc.br{bottom:0;right:0;border-bottom:1.5px solid var(--g);border-right:1.5px solid var(--g)}
+.pc-sl{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--g),transparent);opacity:0;animation:scanLn 2.5s linear infinite}
+@keyframes scanLn{0%{top:0;opacity:0}10%{opacity:.6}90%{opacity:.6}100%{top:100%;opacity:0}}
+.pc-holo{width:110px;height:140px;position:relative;flex-shrink:0;background:radial-gradient(circle at 50% 55%,#141000,#040300);display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px 0 0 12px}
+.pc-holo::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 9px,rgba(245,200,66,.02) 9px,rgba(245,200,66,.02) 10px)}
+.pc-rings{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:2px;align-items:center}
+.hring{border-radius:50%;border:1px solid rgba(245,200,66,.2);animation:hringP 2s ease-in-out infinite}
+.hring:nth-child(1){width:70px;height:13px}
+.hring:nth-child(2){width:52px;height:10px;animation-delay:.3s}
+.hring:nth-child(3){width:34px;height:7px;animation-delay:.6s}
+@keyframes hringP{0%,100%{border-color:rgba(245,200,66,.15)}50%{border-color:rgba(245,200,66,.45);box-shadow:0 0 8px rgba(245,200,66,.25)}}
+.pc-holo-glow{position:absolute;bottom:0;left:0;right:0;height:45%;background:radial-gradient(ellipse at 50% 100%,rgba(245,200,66,.1),transparent 70%)}
+.pc-icon{font-size:56px;filter:sepia(1) saturate(5) hue-rotate(5deg) brightness(.82) drop-shadow(0 0 18px rgba(245,200,66,.65));position:relative;z-index:2;animation:iconFloat 3s ease-in-out infinite}
+@keyframes iconFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.pc-info{flex:1;padding:12px 11px;display:flex;flex-direction:column;gap:6px;position:relative}
+.pc-num-badge{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:4px}
+.pc-num{font-family:var(--orb);font-size:8px;color:var(--gd);border:1px solid rgba(245,200,66,.25);border-radius:4px;padding:2px 6px;letter-spacing:1px}
+.pc-nl{width:22px;height:1px;background:linear-gradient(90deg,var(--gd),transparent)}
+.pc-name{font-family:var(--orb);font-size:18px;color:var(--g);font-weight:900;letter-spacing:2px;text-shadow:0 0 12px rgba(245,200,66,.25);margin-top:14px}
+.pc-desc{font-size:11px;color:#706050;line-height:1.6}
+.pc-desc b{color:var(--g)}
+.pc-badge{display:inline-flex;align-items:center;background:#070500;border:1px solid rgba(245,200,66,.2);border-radius:20px;padding:2px 9px;font-family:var(--orb);font-size:7px;color:var(--gd);letter-spacing:1px;box-shadow:0 0 6px rgba(245,200,66,.08)}
+.pc-sel{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:3px}
+.pc-sel-t{font-family:var(--orb);font-size:7px;color:var(--g);letter-spacing:2px}
+.pc-arr{width:24px;height:24px;border:1px solid var(--gd);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--g);font-size:12px;background:rgba(245,200,66,.06);box-shadow:0 0 8px rgba(245,200,66,.15)}
+.sec-row{display:flex;align-items:center;gap:10px;background:rgba(6,5,0,.95);border:1px solid rgba(245,200,66,.15);border-radius:10px;padding:10px 12px}
+.sec-ic{width:34px;height:34px;border:1px solid rgba(245,200,66,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:rgba(245,200,66,.04)}
+.sec-t{font-family:var(--orb);font-size:8px;color:var(--g);letter-spacing:1px}
+.sec-d{font-size:10px;color:var(--mu);line-height:1.5;margin-top:2px}
+
+/* UPLOAD */
+.uz{border:2px dashed rgba(245,200,66,.2);border-radius:10px;padding:24px 16px;text-align:center;cursor:pointer;transition:all .3s;background:rgba(6,5,0,.92);position:relative;overflow:hidden}
+.uz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.uz:hover,.uz.drag{border-color:var(--g);background:rgba(245,200,66,.04);box-shadow:0 0 16px rgba(245,200,66,.1)}
+.uz-ic{font-size:26px;margin-bottom:6px;filter:drop-shadow(0 0 8px rgba(245,200,66,.35))}
+.uz-t{font-family:var(--orb);font-size:11px;color:var(--g);letter-spacing:1px;margin-bottom:3px}
+.uz-h{font-size:10px;color:var(--mu)}
+.uz-h b{color:var(--gd)}
+.uz-fn{margin-top:6px;font-family:var(--mo);font-size:10px;color:var(--g);display:none}
+
+/* Botões — neon rounded */
+.sbtn{width:100%;background:linear-gradient(135deg,#906500,var(--g),#906500);color:#000;font-family:var(--orb);font-size:11px;font-weight:900;letter-spacing:3px;border:none;border-radius:50px;padding:13px;cursor:pointer;box-shadow:0 0 18px rgba(245,200,66,.3),0 0 36px rgba(245,200,66,.1);transition:box-shadow .2s}
+.sbtn:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.sbtn:hover:not(:disabled){box-shadow:0 0 30px rgba(245,200,66,.5)}
+.bbtn{background:transparent;border:1px solid rgba(245,200,66,.25);border-radius:50px;color:var(--mu);font-family:var(--orb);font-size:8px;letter-spacing:2px;padding:8px 16px;cursor:pointer;transition:all .2s;text-align:center;text-transform:uppercase;box-shadow:0 0 6px rgba(245,200,66,.06)}
+.bbtn:hover{border-color:var(--gd);color:var(--g);box-shadow:0 0 12px rgba(245,200,66,.2)}
+
+/* LOADING */
+.lw{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0}
+.hlx{position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center}
+.hr{position:absolute;border-radius:50%;border:2px solid transparent}
+.hr1{inset:0;border-top-color:var(--g);border-right-color:var(--g);animation:spin 2s linear infinite}
+.hr2{inset:10px;border-bottom-color:var(--gd);border-left-color:var(--gd);animation:spin 1.4s linear infinite reverse}
+.hr3{inset:20px;border-top-color:var(--g);animation:spin .9s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.hc{width:26px;height:26px;background:#060400;border:1px solid var(--gd);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;animation:cp 1s ease-in-out infinite}
+@keyframes cp{0%,100%{box-shadow:0 0 5px rgba(245,200,66,.3)}50%{box-shadow:0 0 15px rgba(245,200,66,.7)}}
+.lw-t{font-family:var(--orb);font-size:11px;color:var(--g);letter-spacing:3px}
+.lss{width:100%;display:flex;flex-direction:column;gap:6px}
+.ls{display:flex;flex-direction:column;gap:2px}
+.ls-h{display:flex;justify-content:space-between;font-family:var(--mo);font-size:8px;color:var(--mu)}
+.ls-b{height:2px;background:#100d00;border-radius:1px;overflow:hidden}
+.ls-f{height:100%;background:linear-gradient(90deg,var(--gd),var(--g));border-radius:1px;width:0%;transition:width .25s}
+.llog{width:100%;background:#030200;border:1px solid rgba(245,200,66,.1);border-radius:6px;padding:6px 8px;font-family:var(--mo);font-size:8px;color:#252010;height:70px;overflow-y:auto;line-height:1.7}
+.ll-ok{color:var(--gr)}.ll-w{color:var(--ye)}.ll-e{color:var(--red)}.ll-i{color:var(--g)}
+
+/* RESULTADO */
+.verd{padding:12px 14px;border:1px solid;border-radius:10px;display:flex;align-items:center;gap:12px;animation:fuv .4s ease;position:relative;overflow:hidden}
+.verd::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,currentColor 40%,currentColor 60%,transparent)}
+@keyframes fuv{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.verd.pos{border-color:var(--red);background:linear-gradient(135deg,rgba(26,8,16,.92),rgba(6,5,0,.97));box-shadow:0 0 20px rgba(255,59,92,.1),0 0 1px rgba(255,59,92,.5) inset}
+.verd.sus{border-color:var(--ye);background:linear-gradient(135deg,rgba(26,20,0,.92),rgba(6,5,0,.97));box-shadow:0 0 20px rgba(255,204,0,.08)}
+.verd.inc{border-color:rgba(245,200,66,.3);background:rgba(6,5,0,.97)}
+.verd.neg{border-color:var(--gr);background:linear-gradient(135deg,rgba(8,26,14,.92),rgba(6,5,0,.97));box-shadow:0 0 20px rgba(74,222,128,.08)}
+.ve{font-size:28px;animation:pop .4s cubic-bezier(.68,-.55,.27,1.55)}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.vt{font-family:var(--orb);font-size:13px;font-weight:700;letter-spacing:2px}
+.vs{font-family:var(--mo);font-size:9px;color:var(--mu);margin-top:3px}
+.pos .vt{color:var(--red)}.sus .vt{color:var(--ye)}.inc .vt{color:rgba(245,200,66,.5)}.neg .vt{color:var(--gr)}
+
+.noise-box{background:#070900;border:1px solid rgba(74,222,128,.2);border-radius:8px;padding:9px 11px;box-shadow:0 0 8px rgba(74,222,128,.06)}
+.noise-t{font-family:var(--orb);font-size:8px;color:var(--gr);letter-spacing:2px;margin-bottom:4px}
+.noise-d{font-size:9px;color:#4a6040;line-height:1.6;font-family:var(--mo)}
+
+.st{background:rgba(6,5,0,.97);border:1px solid rgba(245,200,66,.15);border-radius:8px;overflow:hidden}
+.st-t{padding:7px 12px;font-family:var(--orb);font-size:8px;color:var(--g);letter-spacing:2px;border-bottom:1px solid rgba(245,200,66,.08)}
+.st-r{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(10,8,0,.8);font-size:11px;transition:background .2s}
+.st-r:last-child{border-bottom:none}
+.st-r.tot{font-family:var(--orb);font-size:9px;color:var(--g3);background:#050400;font-weight:700}
+.sp{font-family:var(--mo);font-size:9px}
+.s0{color:var(--mu)}.sl{color:var(--ye)}.sh{color:var(--red)}.sg{color:var(--gr)}.sw{color:var(--ye)}
+
+.es{background:rgba(6,5,0,.97);border:1px solid rgba(245,200,66,.14);border-radius:8px;overflow:hidden}
+.eh{padding:8px 12px;display:flex;align-items:center;gap:7px;cursor:pointer;border-bottom:1px solid rgba(10,8,0,.8);transition:background .2s}
+.eh:hover{background:rgba(245,200,66,.03)}
+.etag{font-family:var(--mo);font-size:8px;padding:2px 7px;font-weight:700;letter-spacing:.5px;border-radius:20px}
+.tf{background:rgba(42,8,20,.9);color:var(--red);border:1px solid rgba(255,59,92,.4);box-shadow:0 0 6px rgba(255,59,92,.15)}
+.tw{background:rgba(26,18,0,.9);color:var(--ye);border:1px solid rgba(255,204,0,.35);box-shadow:0 0 6px rgba(255,204,0,.1)}
+.tz{background:rgba(18,10,32,.9);color:var(--pu);border:1px solid rgba(192,132,252,.35)}
+.tfa{background:rgba(32,8,8,.9);color:#ff6060;border:1px solid rgba(255,64,64,.35)}
+.tlx{background:rgba(8,20,26,.9);color:#38bdf8;border:1px solid rgba(56,189,248,.35)}
+.tx{background:rgba(20,20,8,.9);color:#facc15;border:1px solid rgba(250,204,21,.35)}
+.td{background:rgba(8,20,8,.9);color:var(--gr);border:1px solid rgba(74,222,128,.35)}
+.tj{background:rgba(26,18,8,.9);color:#fb923c;border:1px solid rgba(251,146,60,.35)}
+.tdk{background:rgba(14,14,14,.9);color:#888;border:1px solid rgba(85,85,85,.3)}
+.el{font-size:11px;color:var(--tx);flex:1}
+.ec{font-family:var(--mo);font-size:9px;color:var(--mu)}
+.ea{color:var(--mu);font-size:9px;transition:transform .2s}
+.eb{display:none}.eb.on{display:block}.ea.on{transform:rotate(90deg)}
+.ei{padding:8px 12px;border-bottom:1px solid rgba(10,8,0,.8);font-family:var(--mo);font-size:9px;line-height:1.7;word-break:break-all}
+.ei:last-child{border-bottom:none}
+.eln{color:var(--mu);margin-right:4px}
+.el2{color:#252010;display:block;margin-top:1px;font-size:8px}
+.ew{color:#504030;display:block;margin-top:1px;font-size:8px;font-style:italic}
+
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.di{background:#060400;border:1px solid rgba(245,200,66,.12);border-radius:7px;padding:6px 8px}
+.dl{font-family:var(--mo);font-size:7px;color:var(--mu);letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px}
+.dv{font-family:var(--mo);font-size:9px;color:var(--g3)}
+.dv.sus{color:var(--red)}.dv.ok{color:var(--gr)}
+
+.mb{background:rgba(26,8,16,.9);border:1px solid rgba(255,59,92,.2);border-radius:8px;padding:10px 12px}
+.mb-t{font-family:var(--orb);font-size:8px;color:var(--red);letter-spacing:2px;margin-bottom:6px}
+.mv{font-size:11px;color:#ffb3b3;padding:3px 0;display:flex;gap:7px;line-height:1.5}
+.mw{font-size:9px;color:#554530;font-family:var(--mo);padding-left:12px;display:block;margin-top:1px}
+
+.dl-btn{background:transparent;color:var(--g);border:1px solid rgba(245,200,66,.25);border-radius:50px;font-family:var(--orb);font-size:9px;letter-spacing:2px;padding:11px;cursor:pointer;transition:all .2s;text-align:center;text-transform:uppercase;box-shadow:0 0 10px rgba(245,200,66,.08)}
+.dl-btn:hover{background:rgba(245,200,66,.05);box-shadow:0 0 20px rgba(245,200,66,.2)}
+.assin{font-family:var(--mo);font-size:8px;color:var(--mu);text-align:center;padding:9px;border:1px solid rgba(245,200,66,.1);border-radius:8px;line-height:2;background:rgba(6,5,0,.9)}
+.assin b{color:var(--g)}
+
+/* HISTÓRICO */
+.hw-card{background:rgba(6,5,0,.97);border:1px solid rgba(245,200,66,.15);border-radius:8px;padding:8px 11px;display:flex;justify-content:space-between;align-items:center}
+.h-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;text-align:center}
+.h-empty-ic{font-size:30px;color:var(--mu)}
+.h-empty-t{font-family:var(--orb);font-size:8px;color:var(--mu);letter-spacing:1px}
+.hi{background:rgba(6,5,0,.97);border:1px solid rgba(245,200,66,.15);border-radius:8px;padding:10px;cursor:pointer;transition:border-color .2s}
+.hi:hover{border-color:var(--gd)}
+.hi-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.hv{font-family:var(--orb);font-size:8px;padding:2px 8px;font-weight:700;letter-spacing:1px;border-radius:20px}
+.hvp{background:rgba(26,8,16,.9);color:var(--red);border:1px solid rgba(255,59,92,.35);box-shadow:0 0 6px rgba(255,59,92,.15)}
+.hvs{background:rgba(26,20,0,.9);color:var(--ye);border:1px solid rgba(255,204,0,.3)}
+.hvi{background:rgba(10,8,0,.9);color:rgba(245,200,66,.5);border:1px solid rgba(245,200,66,.2)}
+.hvn{background:rgba(8,26,14,.9);color:var(--gr);border:1px solid rgba(74,222,128,.3);box-shadow:0 0 6px rgba(74,222,128,.1)}
+.h-date{font-family:var(--mo);font-size:7px;color:var(--mu)}
+.h-plat{font-family:var(--orb);font-size:8px;color:var(--gd);letter-spacing:1px}
+.h-dev{font-size:10px;color:var(--tx);margin-top:1px}
+
+/* CONFIGURAÇÕES */
+.cu{display:flex;align-items:center;gap:10px;background:rgba(245,200,66,.04);border:1px solid rgba(245,200,66,.18);border-radius:10px;padding:11px}
+.cu-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--gd),var(--g));display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;border:2px solid rgba(245,200,66,.3)}
+.cu-n{font-family:var(--orb);font-size:12px;color:var(--g);letter-spacing:1px}
+.cu-r{font-family:var(--mo);font-size:7px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.cu-hw{font-family:var(--mo);font-size:7px;color:var(--gd);margin-top:3px;word-break:break-all}
+.cs-t{font-family:var(--orb);font-size:7px;color:var(--mu);letter-spacing:2px;text-transform:uppercase;padding:2px 1px}
+.ci{background:rgba(6,5,0,.97);border:1px solid rgba(245,200,66,.13);border-radius:8px;padding:9px 12px;display:flex;align-items:center;gap:10px}
+.ci-ic{font-size:14px;flex-shrink:0}
+.ci-in{flex:1}
+.ci-t{font-size:12px;color:var(--tx)}
+.ci-s{font-family:var(--mo);font-size:8px;color:var(--mu);margin-top:2px}
+.ci-v{font-family:var(--mo);font-size:9px;color:var(--gd);text-align:right;max-width:140px;word-break:break-all}
+.lo-btn{background:linear-gradient(135deg,#600015,var(--red));color:#fff;font-family:var(--orb);font-size:11px;font-weight:700;letter-spacing:3px;border:none;border-radius:50px;padding:12px;cursor:pointer;width:100%;box-shadow:0 0 16px rgba(255,59,92,.2);transition:box-shadow .2s;text-transform:uppercase}
+.lo-btn:hover{box-shadow:0 0 28px rgba(255,59,92,.4)}
+
+/* iOS */
+.ios-tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:1px;background:rgba(245,200,66,.06);padding:1px;border-radius:4px;overflow:hidden}
+.ios-ti{background:#050400;padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.ios-tc{font-family:var(--mo);font-size:7px;color:var(--mu);letter-spacing:1px;text-transform:uppercase}
+.ios-tv{font-family:var(--mo);font-size:9px;padding:2px 5px;display:inline-block;margin-top:1px;border-radius:3px}
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+
+<!-- ══ LOGIN ══ -->
+<div id="sLogin" class="scr on">
+
+  <div class="hud-tl">
+    <div class="hud-shield">🛡️</div>
+    <div><div class="hud-t1">SISTEMA SEGURO</div><div class="hud-t2">100% PROTEGIDO</div></div>
+  </div>
+  <div class="hud-tr">
+    <div class="hud-lvl-box">27</div>
+    <div><div class="hud-t1" style="text-align:right">ARCANJO</div><div class="hud-t2" style="text-align:right">Scanner v2.1</div></div>
+  </div>
+
+  <!-- ARCANJO — acima do formulário -->
+  <div class="angel-area">
+    <div class="angel-beam"></div>
+    <div class="angel-ring ar1"></div>
+    <div class="angel-ring ar2"></div>
+    <div class="angel-star">✦</div>
+    <!-- Asas SVG -->
+    <div style="position:absolute;bottom:8%;left:50%;transform:translateX(-50%);width:260px;height:100px;z-index:2">
+      <svg viewBox="0 0 260 100" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+        <defs>
+          <linearGradient id="wg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#8a6000" stop-opacity=".9"/>
+            <stop offset="50%" stop-color="#f5c842" stop-opacity=".95"/>
+            <stop offset="100%" stop-color="#8a6000" stop-opacity=".7"/>
+          </linearGradient>
+          <filter id="gw"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M130 50 C115 35,75 8,18 16 C45 34,72 46,98 58 C70 46,36 50,8 66 C44 57,80 56,108 62 C82 58,52 66,34 84 C66 70,96 64,118 68 Z" fill="url(#wg)" filter="url(#gw)" opacity=".88"/>
+        <path d="M130 50 C145 35,185 8,242 16 C215 34,188 46,162 58 C190 46,224 50,252 66 C216 57,180 56,152 62 C178 58,208 66,226 84 C194 70,164 64,142 68 Z" fill="url(#wg)" filter="url(#gw)" opacity=".88"/>
+      </svg>
+    </div>
+    <!-- Figura arcanjo SVG -->
+    <div class="angel-fig" style="width:130px;height:150px;z-index:3">
+      <svg viewBox="0 0 130 150" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+        <defs>
+          <linearGradient id="ag" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#7a5500"/>
+            <stop offset="45%" stop-color="#f5c842"/>
+            <stop offset="100%" stop-color="#a07000"/>
+          </linearGradient>
+          <filter id="ag2"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <radialGradient id="hg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f5c842" stop-opacity=".25"/>
+            <stop offset="100%" stop-color="#f5c842" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="65" cy="22" rx="32" ry="32" fill="url(#hg)"/>
+        <ellipse cx="65" cy="22" rx="14" ry="16" fill="url(#ag)" filter="url(#ag2)"/>
+        <path d="M51 28 C51 15,79 15,79 28 L76 44 C70 48,60 48,54 44 Z" fill="url(#ag)"/>
+        <ellipse cx="65" cy="20" rx="8" ry="10" fill="rgba(0,0,0,.35)"/>
+        <path d="M49 44 C47 40,83 40,81 44 L85 82 C81 88,49 88,45 82 Z" fill="url(#ag)" filter="url(#ag2)"/>
+        <line x1="65" y1="44" x2="65" y2="84" stroke="rgba(245,200,66,.3)" stroke-width="1"/>
+        <path d="M53 56 L77 56" stroke="rgba(245,200,66,.25)" stroke-width="1"/>
+        <path d="M51 66 L79 66" stroke="rgba(245,200,66,.25)" stroke-width="1"/>
+        <path d="M49 48 C40 53,34 62,38 72 L44 72 C41 64,45 55,52 52 Z" fill="url(#ag)" filter="url(#ag2)"/>
+        <path d="M81 48 C90 53,96 62,92 72 L86 72 C89 64,85 55,78 52 Z" fill="url(#ag)" filter="url(#ag2)"/>
+        <rect x="62" y="72" width="6" height="5" rx="2" fill="url(#ag)"/>
+        <rect x="63" y="77" width="4" height="50" rx="1" fill="url(#ag)" filter="url(#ag2)"/>
+        <rect x="56" y="83" width="18" height="3" rx="1.5" fill="url(#ag)"/>
+        <rect x="63.5" y="79" width="2" height="45" rx="1" fill="rgba(255,235,120,.55)"/>
+        <path d="M49 88 C45 93,43 108,46 116 L62 116 L59 96 Z" fill="url(#ag)"/>
+        <path d="M81 88 C85 93,87 108,84 116 L68 116 L71 96 Z" fill="url(#ag)"/>
+        <ellipse cx="65" cy="124" rx="26" ry="5" fill="url(#ag)" opacity=".45" filter="url(#ag2)"/>
+      </svg>
+    </div>
+    <div class="angel-glow"></div>
+    <div id="ptcls" style="position:absolute;inset:0;pointer-events:none;z-index:1"></div>
+    <div class="angel-fade"></div>
+  </div>
+
+  <!-- FORMULÁRIO -->
+  <div class="lform-wrap">
+    <div class="lt-title">GOLDEN ARCHANGEL</div>
+    <div class="lt-divider">
+      <div class="lt-line a"></div>
+      <div class="lt-sub">SCANNER SYSTEM</div>
+      <div class="lt-line b"></div>
+    </div>
+    <div class="lbox">
+      <div class="lfl">USUÁRIO</div>
+      <div class="lfr">
+        <div class="lfi">👤</div>
+        <input class="lfin" id="inU" type="text" placeholder="NOME DE USUÁRIO" autocomplete="off" autocorrect="off" autocapitalize="off">
+      </div>
+      <div class="lfl">SENHA</div>
+      <div class="lfr">
+        <div class="lfi">🔒</div>
+        <input class="lfin" id="inP" type="password" placeholder="••••••••">
+      </div>
+      <div class="lerr" id="lerr">⚠ Usuário ou senha incorretos</div>
+      <button class="lbtn" id="lbtn" onclick="loginFn()">ENTRAR</button>
+    </div>
+    <div class="lstats">
+      <div class="lstat"><div class="lstat-ico">⚔️</div><div class="lstat-lbl">Escaneamentos</div><div class="lstat-val" id="stS">0</div></div>
+      <div class="lstat"><div class="lstat-ico">📁</div><div class="lstat-lbl">Arquivos</div><div class="lstat-val" id="stF">0</div></div>
+      <div class="lstat"><div class="lstat-ico">🛡️</div><div class="lstat-lbl">Ameaças</div><div class="lstat-val" id="stT">0</div></div>
+    </div>
+    <div class="llock">
+      <div class="llock-in">
+        <div class="llock-ln a"></div>
+        <div class="llock-ic">🔒</div>
+        <div class="llock-ln b"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="sApp" class="scr">
+  <div class="ahdr">
+    <div class="ahdr-menu"><span></span><span></span><span></span></div>
+    <div class="ahdr-center">
+      <div class="ahdr-logo-ring-wrap">
+        <div class="alr1"></div><div class="alr2"></div>
+        <div class="ahdr-logo-ic">⚜️</div>
+      </div>
+      <div class="ahdr-title">GOLDEN ARCHANGEL</div>
+    </div>
+    <div class="ahdr-right">
+      <span style="font-size:11px;color:var(--g)">🛡️</span>
+      <div><span class="ahdr-s1">SISTEMA SEGURO</span><span class="ahdr-s2">100% PROTEGIDO</span></div>
+    </div>
+  </div>
+
+  <div class="ac" id="ac">
+
+    <!-- INÍCIO -->
+    <div class="pg on" id="pgI">
+      <div class="ph">
+        <span class="ph-ic">⚜️</span>
+        <div class="ph-t">GOLDEN ARCHANGEL</div>
+        <div class="ph-s">SCANNER SYSTEM · BY TELA SS</div>
+      </div>
+      <div class="creator-row">
+        <div class="cr-av">👤</div>
+        <div>
+          <div class="cr-n">Tela SS</div>
+          <div class="cr-r">CRIADOR &amp; DESENVOLVEDOR</div>
+          <div class="cr-d">Scanner forense especializado em detecção de modificações ilegais em jogos mobile.</div>
+        </div>
+      </div>
+      <div class="gc">
+        <div class="gc-h"><div class="gc-h-ic">📋</div><div class="gc-h-t">Sobre o Scanner</div></div>
+        <div class="gc-b">
+          <div class="it">O <b>Golden Archangel</b> analisa arquivos de diagnóstico do próprio sistema operacional para detectar rastros de trapaças e modificações.</div>
+          <div class="tag-row"><span class="gtag g">Bugreport Android</span><span class="gtag g">Sysdiagnose iOS</span><span class="gtag g">Logs de instalação</span><span class="gtag g">Conexões ADB</span></div>
+          <div class="it"><b>Nenhum dado é enviado a servidores.</b> Toda análise ocorre localmente.</div>
+        </div>
+      </div>
+      <div class="gc">
+        <div class="gc-h"><div class="gc-h-ic">🔴</div><div class="gc-h-t">Resultado Positivo</div></div>
+        <div class="gc-b">
+          <div class="it">Indica que foram encontrados padrões consistentes com uso de proxies, hooks, root, Shizuku ou modificações no dispositivo.</div>
+          <div class="tag-row"><span class="gtag r">Proxy / APK falso</span><span class="gtag r">Hook / Root</span><span class="gtag r">Shizuku ativo</span><span class="gtag r">ADB suspeito</span></div>
+          <div class="warn-bar"><span style="font-size:12px;flex-shrink:0">⚠️</span><span style="font-size:10px;color:#c9a840;line-height:1.6;font-family:var(--mo)"><b>Positivo indica suspeita</b>, não prova definitiva. Analise as evidências.</span></div>
+        </div>
+      </div>
+      <div class="gc">
+        <div class="gc-h"><div class="gc-h-ic">🟡</div><div class="gc-h-t">Falso Positivo</div></div>
+        <div class="gc-b">
+          <div class="it">O scanner filtra automaticamente desinstalações de apps legítimos e sinais isolados. Sinais sozinhos nunca fecham veredito positivo.</div>
+          <div class="tag-row"><span class="gtag">Libs do sistema</span><span class="gtag">Apps legítimos</span><span class="gtag">Broadcasts normais</span></div>
+        </div>
+      </div>
+      <div class="gc">
+        <div class="gc-h"><div class="gc-h-ic">📜</div><div class="gc-h-t">Termos de Uso</div></div>
+        <div class="gc-b">
+          <div class="it">• Ferramenta forense de uso investigativo.</div>
+          <div class="it">• Arquivos processados <b>localmente</b>, nunca enviados a terceiros.</div>
+          <div class="it">• Histórico vinculado ao dispositivo físico (HWID), não à conta.</div>
+          <div class="it">• Resultados são indicativos e devem ser interpretados com contexto.</div>
+        </div>
+      </div>
+      <div style="height:6px"></div>
+    </div>
+
+    <!-- ANÁLISE -->
+    <div class="pg" id="pgA">
+      <div id="vPlat">
+        <div class="at"><div class="at-t">GOLDEN ARCHANGEL</div><div class="at-s">ESCOLHA SUA PLATAFORMA</div></div>
+        <div class="pc" onclick="selPlat('android')">
+          <div class="pcc tl"></div><div class="pcc tr"></div><div class="pcc bl"></div><div class="pcc br"></div>
+          <div class="pc-sl"></div>
+          <div class="pc-holo">
+            <div class="pc-holo-glow"></div>
+            <div class="pc-icon">🤖</div>
+            <div class="pc-rings"><div class="hring"></div><div class="hring"></div><div class="hring"></div></div>
+          </div>
+          <div class="pc-info">
+            <div class="pc-num-badge"><div class="pc-num">01</div><div class="pc-nl"></div></div>
+            <div class="pc-name">ANDROID</div>
+            <div class="pc-desc">Analisa bugreport .txt<br>gerado pelo Android<br>Foco: <b>Free Fire</b></div>
+            <div class="pc-badge">BUGREPORT · .TXT</div>
+            <div class="pc-sel"><div class="pc-sel-t">SELECIONAR</div><div class="pc-arr">→</div></div>
+          </div>
+        </div>
+        <div class="pc" onclick="selPlat('ios')">
+          <div class="pcc tl"></div><div class="pcc tr"></div><div class="pcc bl"></div><div class="pcc br"></div>
+          <div class="pc-sl"></div>
+          <div class="pc-holo">
+            <div class="pc-holo-glow"></div>
+            <div class="pc-icon">🍎</div>
+            <div class="pc-rings"><div class="hring"></div><div class="hring"></div><div class="hring"></div></div>
+          </div>
+          <div class="pc-info">
+            <div class="pc-num-badge"><div class="pc-num">02</div><div class="pc-nl"></div></div>
+            <div class="pc-name">iOS</div>
+            <div class="pc-desc">Analisa sysdiagnose<br>gerado pelo iOS<br>Foco: <b>Free Fire</b></div>
+            <div class="pc-badge">SYSDIAGNOSE · .PLIST</div>
+            <div class="pc-sel"><div class="pc-sel-t">SELECIONAR</div><div class="pc-arr">→</div></div>
+          </div>
+        </div>
+        <div class="sec-row">
+          <div class="sec-ic">🔒</div>
+          <div><div class="sec-t">SISTEMA SEGURO</div><div class="sec-d">Arquivos analisados localmente. Nunca enviados a servidores.</div></div>
+          <div class="sec-ic">🔒</div>
+        </div>
+      </div>
+      <div id="vScan" style="display:none;flex-direction:column;gap:11px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="bbtn" style="width:auto;padding:7px 14px" onclick="backPlat()">← VOLTAR</button>
+          <div style="font-family:var(--orb);font-size:11px;color:var(--g);letter-spacing:2px" id="scanTit">ANDROID</div>
+        </div>
+        <div class="uz" id="uzA">
+          <input type="file" id="fiA" accept="*">
+          <div class="uz-ic" id="uzIc">📄</div>
+          <div class="uz-t" id="uzT">Arraste o arquivo aqui</div>
+          <div class="uz-h" id="uzH">Selecione o arquivo de diagnóstico</div>
+          <div class="uz-fn" id="uzFn"></div>
+        </div>
+        <button class="sbtn" id="sbtn" disabled onclick="iniciarAnalise()">🔍 ANALISAR</button>
+        <div id="ldV" style="display:none">
+          <div class="lw">
+            <div class="hlx"><div class="hr hr1"></div><div class="hr hr2"></div><div class="hr hr3"></div><div class="hc">🔍</div></div>
+            <div class="lw-t">ANALISANDO...</div>
+            <div class="lss" id="lss"></div>
+            <div class="llog" id="llog"></div>
+          </div>
+        </div>
+        <div id="resV" style="display:none;flex-direction:column;gap:10px">
+          <div id="verdBox" class="verd"></div>
+          <div class="gc" id="devBox">
+            <div class="gc-h"><div class="gc-h-ic">📱</div><div class="gc-h-t">Dispositivo Analisado</div></div>
+            <div class="gc-b"><div class="dg" id="devG"></div></div>
+          </div>
+          <div id="noiseBox" style="display:none"></div>
+          <div id="motivBox" style="display:none"></div>
+          <div class="st"><div class="st-t">📊 PONTUAÇÃO</div><div id="stRows"></div></div>
+          <div id="evidSecs"></div>
+          <button class="dl-btn" onclick="dlRel()">⬇️ BAIXAR RELATÓRIO (.TXT)</button>
+          <div class="assin">o erro do malandro é achar que só a mãe dele fez filho esperto,<br><b>Proxy Android lixo · Golden Archangel · by Tela SS</b></div>
+          <button class="bbtn" onclick="novaAnal()">+ NOVA ANÁLISE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="pg" id="pgH">
+      <div style="font-family:var(--orb);font-size:14px;color:var(--g);letter-spacing:3px;font-weight:700">HISTÓRICO</div>
+      <div style="font-family:var(--mo);font-size:7px;color:var(--mu);letter-spacing:1px">Análises vinculadas a este dispositivo (HWID)</div>
+      <div class="hw-card">
+        <div>
+          <div style="font-family:var(--mo);font-size:7px;color:var(--mu);letter-spacing:1px;margin-bottom:2px">HWID</div>
+          <div style="font-family:var(--mo);font-size:8px;color:var(--gd)" id="hwDisp">—</div>
+        </div>
+        <button onclick="limHist()" style="background:transparent;border:1px solid rgba(255,59,92,.25);border-radius:20px;color:var(--red);font-family:var(--orb);font-size:7px;letter-spacing:1px;padding:4px 10px;cursor:pointer;text-transform:uppercase">LIMPAR</button>
+      </div>
+      <div id="histL" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+
+    <!-- CONFIGURAÇÕES -->
+    <div class="pg" id="pgC">
+      <div style="font-family:var(--orb);font-size:14px;color:var(--g);letter-spacing:3px;font-weight:700">CONFIGURAÇÕES</div>
+      <div class="cu">
+        <div class="cu-av">👤</div>
+        <div>
+          <div class="cu-n" id="cfgN">—</div>
+          <div class="cu-r">SCANNER OPERATOR</div>
+          <div class="cu-hw" id="cfgHW">HWID: —</div>
+        </div>
+      </div>
+      <div class="cs-t">Dispositivo desta sessão</div>
+      <div id="cfgDev" style="display:flex;flex-direction:column;gap:5px"></div>
+      <div class="cs-t">Scanner</div>
+      <div class="ci"><div class="ci-ic">🔢</div><div class="ci-in"><div class="ci-t">Versão</div><div class="ci-s">Golden Archangel Scanner</div></div><div class="ci-v">v2.1.0</div></div>
+      <div class="ci"><div class="ci-ic">📊</div><div class="ci-in"><div class="ci-t">Análises realizadas</div><div class="ci-s">Neste dispositivo</div></div><div class="ci-v" id="cfgTot">0</div></div>
+      <div class="ci"><div class="ci-ic">🛡️</div><div class="ci-in"><div class="ci-t">Armazenamento</div><div class="ci-s">Dados nunca enviados a servidores</div></div><div class="ci-v" style="color:var(--gr)">✔ Local</div></div>
+      <div class="cs-t">Sessão</div>
+      <button class="lo-btn" onclick="logoutFn()">ENCERRAR SESSÃO</button>
+    </div>
+
+  </div>
+
+  <div class="nav">
+    <div class="ni on" id="nI" onclick="navTo('I')"><div class="ni-icon">🏠</div><div class="ni-lbl">INÍCIO</div></div>
+    <div class="ni" id="nA" onclick="navTo('A')"><div class="ni-icon">🔍</div><div class="ni-lbl">ANÁLISE</div></div>
+    <div class="ni" id="nH" onclick="navTo('H')"><div class="ni-icon">🕐</div><div class="ni-lbl">HISTÓRICO</div></div>
+    <div class="ni" id="nC" onclick="navTo('C')"><div class="ni-icon">⚙️</div><div class="ni-lbl">CONFIG</div></div>
+  </div>
+</div>
+
+<script>
+(function(){
+// ══ MATRIX BG ══
+var bc=document.getElementById('bgc');
+var bx=bc.getContext('2d');
+function rbg(){bc.width=Math.min(window.innerWidth,430);bc.height=window.innerHeight;}
+rbg();window.addEventListener('resize',rbg);
+var bch='ABCDEF0123456789⚜✦★';
+var bdr=[];
+function initCols(){bdr=[];var c=Math.floor(bc.width/13);for(var i=0;i<c;i++)bdr.push(1);}
+initCols();
+setInterval(function(){
+  bx.fillStyle='rgba(4,3,0,.06)';bx.fillRect(0,0,bc.width,bc.height);
+  bx.fillStyle='rgba(245,200,66,.15)';bx.font='11px Share Tech Mono';
+  for(var i=0;i<bdr.length;i++){
+    bx.fillText(bch[Math.floor(Math.random()*bch.length)],i*13,bdr[i]*13);
+    if(bdr[i]*13>bc.height&&Math.random()>.975)bdr[i]=0;
+    bdr[i]++;
+  }
+},55);
+
+// ══ PARTÍCULAS ══
+var pc=document.getElementById('ptcls');
+for(var i=0;i<25;i++){
+  var d=document.createElement('div');
+  d.className='pt';
+  d.style.left=(Math.random()*100)+'%';
+  d.style.bottom=(5+Math.random()*55)+'%';
+  d.style.width=d.style.height=(2+Math.random()*3)+'px';
+  d.style.background=Math.random()>.5?'#f5c842':'#b8860b';
+  d.style.animationDuration=(2+Math.random()*5)+'s';
+  d.style.animationDelay=(Math.random()*6)+'s';
+  pc.appendChild(d);
+}
+
+// ══ HWID ══
+function getHWID(){
+  var h=localStorage.getItem('ga_hwid');
+  if(!h){
+    var s=navigator.userAgent+screen.width+'x'+screen.height+(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
+    var n=0;for(var i=0;i<s.length;i++){n=((n<<5)-n)+s.charCodeAt(i);n=n&n;}
+    h='GA-'+Math.abs(n).toString(16).toUpperCase()+'_'+Date.now().toString(16).slice(-6).toUpperCase();
+    localStorage.setItem('ga_hwid',h);
+  }
+  return h;
+}
+function getDevInfo(){
+  var ua=navigator.userAgent,m='?',os='?',br='?';
+  if(/iPhone/i.test(ua))m='iPhone';
+  else if(/iPad/i.test(ua))m='iPad';
+  else if(/Android/i.test(ua)){var r=ua.match(/Android [^;]+;([^)]+)/);if(r)m=r[1].trim().slice(0,22);}
+  else if(/Windows/i.test(ua))m='PC Windows';
+  else if(/Mac/i.test(ua))m='Mac';
+  if(/Android/i.test(ua)){var r2=ua.match(/Android ([\d.]+)/);if(r2)os='Android '+r2[1];}
+  else if(/iPhone|iPad/i.test(ua)){var r3=ua.match(/OS ([\d_]+)/);if(r3)os='iOS '+r3[1].replace(/_/g,'.');}
+  if(/Chrome/i.test(ua)&&!/Edge/i.test(ua)){var r4=ua.match(/Chrome\/([\d]+)/);if(r4)br='Chrome '+r4[1];}
+  else if(/Firefox/i.test(ua)){var r5=ua.match(/Firefox\/([\d]+)/);if(r5)br='Firefox '+r5[1];}
+  return{m:m,os:os,br:br,res:screen.width+'x'+screen.height,lang:navigator.language||'?'};
+}
+
+// ══ ESTADO ══
+var usr='',hwid='',devi={};
+function scrShow(id){
+  var all=document.querySelectorAll('.scr');
+  for(var i=0;i<all.length;i++)all[i].classList.remove('on');
+  document.getElementById(id).classList.add('on');
+}
+
+function loadStats(){
+  var h=JSON.parse(localStorage.getItem('ga_h_'+getHWID())||'[]');
+  document.getElementById('stS').textContent=h.length;
+  document.getElementById('stF').textContent=h.length;
+  var t=0;for(var i=0;i<h.length;i++){if(h[i].v==='POSITIVO'||h[i].v==='SUSPEITO')t++;}
+  document.getElementById('stT').textContent=t;
+}
+loadStats();
+
+// ══ LOGIN ══
+window.loginFn=function(){
+  var u=document.getElementById('inU').value.trim();
+  var p=document.getElementById('inP').value;
+  var e=document.getElementById('lerr');
+  if(u==='Tela_zzk'&&p==='1745'){
+    e.style.display='none';
+    usr=u;hwid=getHWID();devi=getDevInfo();
+    document.getElementById('cfgN').textContent=u;
+    document.getElementById('cfgHW').textContent='HWID: '+hwid;
+    document.getElementById('hwDisp').textContent=hwid;
+    renderCfgDev();
+    scrShow('sApp');
+    navTo('A');
+  } else {
+    e.style.display='block';
+    document.getElementById('inP').value='';
+  }
+};
+
+window.logoutFn=function(){
+  usr='';scrShow('sLogin');loadStats();
+};
+
+document.getElementById('inP').addEventListener('keydown',function(ev){if(ev.key==='Enter')loginFn();});
+document.getElementById('inU').addEventListener('keydown',function(ev){if(ev.key==='Enter')document.getElementById('inP').focus();});
+
+function renderCfgDev(){
+  var el=document.getElementById('cfgDev');el.innerHTML='';
+  var campos=[{i:'📱',t:'Modelo',v:devi.m},{i:'💻',t:'Sistema',v:devi.os},{i:'🌐',t:'Navegador',v:devi.br},{i:'📐',t:'Resolução',v:devi.res},{i:'🌍',t:'Idioma',v:devi.lang}];
+  for(var i=0;i<campos.length;i++){
+    var c=campos[i];
+    var d=document.createElement('div');d.className='ci';
+    d.innerHTML='<div class="ci-ic">'+c.i+'</div><div class="ci-in"><div class="ci-t">'+c.t+'</div></div><div class="ci-v">'+esc(c.v)+'</div>';
+    el.appendChild(d);
+  }
+}
+
+// ══ NAV ══
+window.navTo=function(p){
+  var pgs=document.querySelectorAll('.pg');
+  for(var i=0;i<pgs.length;i++)pgs[i].classList.remove('on');
+  var nis=document.querySelectorAll('.ni');
+  for(var i=0;i<nis.length;i++)nis[i].classList.remove('on');
+  document.getElementById('pg'+p).classList.add('on');
+  document.getElementById('n'+p).classList.add('on');
+  document.getElementById('ac').scrollTop=0;
+  if(p==='H')renderHist();
+  if(p==='C')document.getElementById('cfgTot').textContent=JSON.parse(localStorage.getItem('ga_h_'+hwid)||'[]').length;
+};
+
+// ══ HISTÓRICO ══
+function getHist(){return JSON.parse(localStorage.getItem('ga_h_'+hwid)||'[]');}
+function saveHist(h){localStorage.setItem('ga_h_'+hwid,JSON.stringify(h));}
+function addHist(item){var h=getHist();h.unshift(item);if(h.length>50)h.pop();saveHist(h);}
+window.limHist=function(){if(confirm('Limpar histórico?')){saveHist([]);renderHist();}};
+function renderHist(){
+  var el=document.getElementById('histL');el.innerHTML='';
+  var h=getHist();
+  if(!h.length){el.innerHTML='<div class="h-empty"><div class="h-empty-ic">📂</div><div class="h-empty-t">Nenhuma análise neste dispositivo</div></div>';return;}
+  for(var i=0;i<h.length;i++){
+    var item=h[i];
+    var vc=item.v==='POSITIVO'?'hvp':item.v==='SUSPEITO'?'hvs':item.v==='INCONCLUSIVO'?'hvi':'hvn';
+    var d=document.createElement('div');d.className='hi';
+    d.innerHTML='<div class="hi-h"><span class="hv '+vc+'">'+item.v+'</span><span class="h-date">'+item.d+'</span></div><div class="h-plat">'+(item.p==='android'?'🤖 ANDROID':'🍎 iOS')+' · Score: '+item.s+' pts</div><div class="h-dev">'+esc(item.dev||'?')+'</div>';
+    el.appendChild(d);
+  }
+}
+
+// ══ ANÁLISE ══
+var plat='',fcAt=null,relAt='';
+
+// Pacotes legítimos (não pontuam em desinstalação)
+var LEGIT=new Set(['com.instagram.android','com.instagram.barcelona','com.whatsapp','com.facebook.katana','com.zhiliaoapp.musically','br.com.brainweb.ifood','com.mercadolibre','com.shopee.br','com.amazon.mShop.android.shopping','com.a0soft.gphone.uninstaller','com.google.android.trichromelibrary','com.android.adservices','com.google.android.gms','com.android.vending','com.samsung.android','com.miui.','com.huawei.']);
+
+var SUSP_PAT=[
+  {r:/\btermux\b/i,l:'Termux fork'},
+  {r:/\bproxy\b/i,l:'Proxy'},
+  {r:/dripclient|drip.client|drip_client/i,l:'Drip Client (Proxy confirmado)'},
+  {r:/frida/i,l:'Frida'},
+  {r:/magisk/i,l:'Magisk'},
+  {r:/xposed|lsposed|edxposed/i,l:'Xposed framework'},
+  {r:/riru|zygisk/i,l:'Riru/Zygisk'},
+  {r:/inject/i,l:'Injetor'},
+  {r:/shizuku/i,l:'Shizuku'},
+  {r:/cheat|hack|aimbot|esp/i,l:'Cheat'},
+  {r:/mod[._-]?menu/i,l:'Mod menu'},
+  {r:/virtual|dualspace|parallel|cloneit/i,l:'Virtualização'},
+  {r:/gameguardian|lucky.patch|gamehacker/i,l:'Game modifier'},
+];
+
+function classifyPkg(pkg){
+  var legitArr=Array.from(LEGIT);
+  for(var i=0;i<legitArr.length;i++){
+    if(pkg===legitArr[i]||pkg.startsWith(legitArr[i]))return 'legit';
+  }
+  for(var i=0;i<SUSP_PAT.length;i++){
+    if(SUSP_PAT[i].r.test(pkg))return 'sus';
+  }
+  return 'unk';
+}
+
+function exv(text,rx){var m=text.match(rx);return m?m[1].trim():null;}
+
+function analyzeAndroid(text){
+  // ═══════════════════════════════════════
+  // GOLDEN ARCHANGEL — MOTOR FORENSE
+  // Trabalha por COMPORTAMENTO, não por nome
+  // Princípio: nunca POSITIVO por evidência única
+  // ═══════════════════════════════════════
+
+  var lines=text.split('\n');
+
+  // ── Metadados do dispositivo ──
+  var device=exv(text,/ro\.product\.model\]\s*:\s*\[([^\]]+)\]/i)||exv(text,/Dispositivo:\s*([^\n|]+)/i)||'Desconhecido';
+  var android=exv(text,/ro\.build\.version\.release\]\s*:\s*\[([^\]]+)\]/i)||'?';
+  var build=exv(text,/ro\.build\.display\.id\]\s*:\s*\[([^\]]+)\]/i)||'?';
+  var ffRunning=/com\.dts\.freefire/i.test(text);
+  var ffVersao=exv(text,/versionName[=:\s]+([0-9.]+)/i)||'?';
+  var rootDetected=/\bmagisk\b|\bsupersu\b|ro\.build\.tags.*test-keys|com\.topjohnwu\.magisk/i.test(text);
+
+  // ═══════════════════════════════════
+  // BLOCO 1: WIRELESS DEBUGGING / ADB
+  // Regra: WD sozinho = 0 pts
+  // Só pontua com correlação real
+  // ═══════════════════════════════════
+  var adbGuid=exv(text,/persist\.adb\.wifi\.guid\]\s*:\s*\[([^\]]+)\]/i);
+  // GUID vazio ou placeholder não conta
+  if(adbGuid&&(adbGuid===''||adbGuid==='0'||!/adb-/i.test(adbGuid)))adbGuid=null;
+
+  var adbItems=[];
+  var wdAtivo=false;
+  var pairingRecente=false;
+  var adbTcpIp=false;
+
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i];
+
+    // GUID real de WD — precisa do prefixo "adb-" seguido de caracteres
+    if(/persist\.adb\.wifi\.guid/i.test(l)&&/adb-[A-Z0-9]{5,}/i.test(l)){
+      adbItems.push({n:i+1,t:'ADB-GUID',l:l.trim().slice(0,200),w:'GUID de Wireless Debugging gravado — sessão de pareamento ADB registrada'});
+    }
+    // WD explicitamente ativo no sistema (não apenas carregado)
+    if(/WifiAdbService.*start|adbwifi.*active|wireless.*debug.*enabl/i.test(l)){
+      wdAtivo=true;
+      adbItems.push({n:i+1,t:'WD-ATIVO',l:l.trim().slice(0,200),w:'Wireless Debugging marcado como ativo no sistema'});
+    }
+    // Pareamento ADB real — exige contexto de ADB especificamente
+    // Excluir Bluetooth pairing (bt_pair, BluetoothPair, etc.)
+    if(/adb.*pair|pair.*adb|PairDevice.*adb|adb.*pairing.*code/i.test(l)&&!/bluetooth|bt_pair|BluetoothPair/i.test(l)){
+      pairingRecente=true;
+      adbItems.push({n:i+1,t:'ADB-PAIRING',l:l.trim().slice(0,200),w:'Evento de pareamento ADB Wi-Fi registrado'});
+    }
+    // TCP/IP ADB — contexto específico
+    if(/adbd.*tcpip|adb.*connect.*[0-9]+\.[0-9]+|adb-over-tcp/i.test(l)){
+      adbTcpIp=true;
+      adbItems.push({n:i+1,t:'ADB-TCP',l:l.trim().slice(0,200),w:'Sessão ADB via TCP/IP detectada'});
+    }
+    // Drip Client — proxy confirmado com ADB
+    if(/dripclient|drip\.client|drip_client/i.test(l)){
+      adbItems.push({n:i+1,t:'DRIP-CLIENT',l:l.trim().slice(0,200),w:'Drip Client detectado — proxy confirmado que usa Wireless Debugging'});
+    }
+  }
+
+  // Correlação ADB só é forte se GUID presente + FF rodando
+  var adbCorr=(!!adbGuid&&ffRunning)||(pairingRecente&&adbTcpIp)||(pairingRecente&&wdAtivo&&!!adbGuid);
+  var adbEvidencias=adbItems.length;
+
+  // ═══════════════════════════════════
+  // BLOCO 2: REDE — VPN / LOCALHOST / TÚNEIS
+  // VPNs legítimas explicitamente excluídas
+  // localhost sozinho = 0 pts
+  // ═══════════════════════════════════
+  var vpnItems=[];
+  var vpnAtiva=false;
+  var localhostSuspeito=false;
+  var tunel=false;
+
+  // Lista ampla de VPNs e apps de rede legítimos
+  var VPNS_LEGITIMAS=/wireguard|openvpn|protonvpn|cloudflare.*warp|tailscale|netguard|adguard|blokada|rethink|\bintra\b|google.*vpn|samsung.*knox|com\.android\.vpndialogs|NordVPN|ExpressVPN|com\.opera|com\.brave|org\.mozilla|com\.google\.android\.youtube|com\.netflix|youtube.*tunnel|AdGuard|Avast|Kaspersky|Bitdefender|Malwarebytes|McAfee/i;
+
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i];
+    // VPN ativa — só registra se não for legítima conhecida
+    // E exige contexto mais específico (não apenas "VpnService" que aparece em qualquer app)
+    if(/VpnService.*established|VPN.*interface.*up|vpn.*connected.*true/i.test(l)){
+      if(!VPNS_LEGITIMAS.test(l)){
+        vpnAtiva=true;
+        vpnItems.push({n:i+1,t:'VPN',l:l.trim().slice(0,200),w:'Serviço VPN estabelecido detectado (não identificado como VPN legítima)'});
+      }
+    }
+    // Localhost suspeito: só quando proxy/socks/forward estão explicitamente juntos
+    // E não é servidor de desenvolvimento (metro, webpack, adb reverse)
+    if(/127\.0\.0\.1.*(?:proxy|socks5|socks4)|(?:proxy|socks5|socks4).*127\.0\.0\.1/i.test(l)&&!/adb.*reverse|metro.*bundler|webpack|localhost.*dev|\btest\b/i.test(l)){
+      localhostSuspeito=true;
+      vpnItems.push({n:i+1,t:'LOCALHOST-PROXY',l:l.trim().slice(0,200),w:'Proxy SOCKS/HTTP via localhost — padrão de proxy de interceptação'});
+    }
+    // Túnel suspeito — excluir VPNs legítimas
+    if(/tun[0-9].*(?:up|established)|pptp.*connect|l2tp.*connect/i.test(l)&&!VPNS_LEGITIMAS.test(l)){
+      tunel=true;
+      vpnItems.push({n:i+1,t:'TUNEL',l:l.trim().slice(0,200),w:'Interface de túnel ativa (sem identificação como VPN legítima)'});
+    }
+  }
+
+  // ═══════════════════════════════════
+  // BLOCO 3: CERTIFICADOS DE INTERCEPTAÇÃO
+  // Só ferramentas explícitas de MITM
+  // Certificados de usuário comuns excluídos
+  // ═══════════════════════════════════
+  var certItems=[];
+  var certSuspeito=false;
+
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i];
+    // Ferramentas explícitas de interceptação
+    if(/\bmitmproxy\b|\bburp\b.*(?:suite|proxy)|\bcharles\b.*proxy|\bfiddler\b|\bproxyman\b/i.test(l)){
+      certSuspeito=true;
+      certItems.push({n:i+1,t:'CERT-MITM',l:l.trim().slice(0,200),w:'Ferramenta explícita de interceptação HTTPS detectada'});
+    }
+    // Certificado instalado em contexto suspeito — precisa de contexto adicional
+    // Excluir certificados corporativos e de apps de segurança
+    if(/user.*cert.*install|cert.*user.*store|KeyChain.*install/i.test(l)&&!VPNS_LEGITIMAS.test(l)&&!/corporate|MDM|enterprise|work.*profile/i.test(l)){
+      // Só pontua se houver outra evidência junto
+      certSuspeito=true;
+      certItems.push({n:i+1,t:'CERT-USUARIO',l:l.trim().slice(0,200),w:'Certificado de usuário instalado — verificar se é legítimo ou de interceptação'});
+    }
+  }
+
+  // ═══════════════════════════════════
+  // BLOCO 4: APK FALSO / PROXY NOMEADO
+  // Drip Client, Termux mod, Brevent mod
+  // Proxies com nome conhecido
+  // ═══════════════════════════════════
+  var apkItems=[];
+  var apkFalso=false;
+  var RT=/\bcom\.termux\b/i;
+  var RB=/\bme\.piebridge\.brevent\b/i;
+  // Contexto de instalação — não pegar referências genéricas
+  var RC=/appLabel=|originatingUri=|PackageInstaller.*install|sideload.*apk|\.apk.*install/i;
+
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i];
+    // Drip Client — confirmado como proxy
+    if(/dripclient|drip\.client|drip_client/i.test(l)){
+      apkFalso=true;
+      apkItems.push({n:i+1,t:'DRIP-CLIENT',l:l.trim().slice(0,200),w:'Drip Client — proxy confirmado via Wireless Debugging'});
+    }
+    // Termux modificado — só em contexto de instalação
+    if(RC.test(l)){
+      if(/termux/i.test(l)&&!RT.test(l)){
+        apkFalso=true;
+        apkItems.push({n:i+1,t:'PROXY-TERMUX',l:l.trim().slice(0,200),w:'APK com nome "termux" instalado fora do pacote oficial com.termux'});
+      }
+      if(/brevent/i.test(l)&&!RB.test(l)){
+        apkFalso=true;
+        apkItems.push({n:i+1,t:'PROXY-BREVENT',l:l.trim().slice(0,200),w:'APK com nome "brevent" instalado fora do pacote oficial me.piebridge.brevent'});
+      }
+    }
+    // Proxies nomeados explícitos
+    if(/india\.vpn|proxyady|dash\.proxy|zeex.*proxy|fatality.*bypass|luxe.*bypass|xtremo.*mobile/i.test(l)){
+      apkFalso=true;
+      apkItems.push({n:i+1,t:'PROXY-NOME',l:l.trim().slice(0,200),w:'Proxy com nome/pacote conhecido detectado'});
+    }
+  }
+
+  // ═══════════════════════════════════
+  // BLOCO 5: HOOK / INJEÇÃO NO FREE FIRE
+  // Exige: linha com pacote FF + palavra suspeita
+  // Exclui palavras comuns em logs normais
+  // ═══════════════════════════════════
+  var hookItems=[];
+  var hookInjection=false;
+  var RE_FF=/com\.dts\.freefire/i;
+  // "inject" e "hook" sozinhos são muito comuns — exigir termos mais específicos
+  var RE_INJ_FORTE=/\bptrace\b|\bfrida\b|\bsubstrate\b|\bzygisk\b|\blsposed\b|\bxposed\b|\bmagisk.*inject|inject.*magisk|su.*shell.*freefire|freefire.*su.*shell/i;
+  var RE_INJ_CTX=/\bmagisk\b|superuser.*grant|root.*grant.*freefire|freefire.*root.*grant/i;
+
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i];
+    if(!RE_FF.test(l))continue;
+    if(RE_INJ_FORTE.test(l)){
+      hookInjection=true;
+      hookItems.push({n:i+1,t:'INJECT-FORTE',l:l.trim().slice(0,200),w:'Ferramenta de injeção real (frida/xposed/zygisk/substrate) no contexto do Free Fire'});
+    } else if(RE_INJ_CTX.test(l)){
+      hookInjection=true;
+      hookItems.push({n:i+1,t:'ROOT-FF',l:l.trim().slice(0,200),w:'Concessão de root/superuser no contexto do processo do Free Fire'});
+    }
+  }
+
+  // ═══════════════════════════════════
+  // BLOCO 6: SHIZUKU
+  // Módulo próprio — não é Proxy, não ignora
+  // REF sozinho não pontua — só ATIVO pontua
+  // ═══════════════════════════════════
+  var shizukuItems=[];
+  var shizukuForte=false;
+  var shizukuAtivo=false;
+  // FORTE: processo efetivamente rodando
+  var RE_SHI_FORTE=/ProcessRecord.*shizuku|shizuku.*ProcessRecord|runningServices.*shizuku|shizuku.*foreground|bindService.*shizuku|ShizukuService.*start|ShizukuManager.*active|proc=.*shizuku|shizuku.*uid=[0-9]/i;
+  // FRACO: apenas listagem estática — não pontua
+  var RE_SHI_FRACO=/ProviderInfo|queryContentProviders|PackageParser|installedProviders|dumpPackage|packages\.xml/i;
+
+  for(var i=0;i<lines.length;i++){
+    var l=lines[i];
+    if(!/shizuku/i.test(l))continue;
+    if(RE_SHI_FORTE.test(l)){
+      shizukuForte=true;shizukuAtivo=true;
+      shizukuItems.push({n:i+1,t:'SHIZUKU-ATIVO',l:l.trim().slice(0,200),w:'Shizuku em processo ativo — elevação de privilégio em execução'});
+    } else if(!RE_SHI_FRACO.test(l)){
+      // Menção genérica — registra mas não pontua sozinha
+      shizukuAtivo=true;
+      shizukuItems.push({n:i+1,t:'SHIZUKU-REF',l:l.trim().slice(0,200),w:'Shizuku referenciado (listagem de pacotes ou configuração estática — baixa relevância isolada)'});
+    }
+  }
+
+  // ═══════════════════════════════════
+  // BLOCO 7: DESINSTALAÇÕES SUSPEITAS
+  // Só pontuam se correlacionadas com outra evidência
+  // ═══════════════════════════════════
+  var uninstalls={sus:[],legit:[],unk:[]};
+  var pkgRx=/([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)+)\s*(?:\[?state=UNINSTALLED|deletePackage|Removing package)/g;
+  var seen={};var m2;
+  while((m2=pkgRx.exec(text))!==null){
+    var pkg=m2[1];if(seen[pkg])continue;seen[pkg]=true;
+    var cls=classifyPkg(pkg);
+    if(cls==='sus')uninstalls.sus.push(pkg);
+    else if(cls==='legit')uninstalls.legit.push(pkg);
+    else uninstalls.unk.push(pkg);
+  }
+  var rawNoise=(uninstalls.legit.length+uninstalls.unk.length)*12;
+  // Só correlaciona com evidência real — não com Shizuku REF
+  var correlated=uninstalls.sus.length>0&&(adbCorr||hookInjection||apkFalso||shizukuForte);
+
+  // ═══════════════════════════════════
+  // PONTUAÇÃO — conservadora anti-FP
+  // ═══════════════════════════════════
+  var score=0;
+  var signals=[];
+
+  // APK Falso / Proxy nomeado — alta certeza
+  var apkPts=apkFalso?20:0;score+=apkPts;
+  signals.push({id:'apk',label:'APK Proxy / Cliente malicioso',pts:apkPts,detected:apkFalso,strong:apkFalso,
+    detail:apkFalso?('Detectado: '+apkItems.length+' ocorrência(s).'):'Nenhum APK proxy nomeado detectado.',
+    tag:'tf',items:apkItems});
+
+  // Hook/injeção FF — só ferramentas reais de injeção
+  var hookPts=hookInjection?45:0;score+=hookPts;
+  signals.push({id:'hook',label:'Hook / Injeção no Free Fire',pts:hookPts,detected:hookInjection,strong:hookInjection,
+    detail:hookInjection?('Ferramenta de injeção no processo do Free Fire. '+hookItems.length+' ocorrência(s).'):'Nenhum rastro de injeção real no Free Fire.',
+    tag:'tf',items:hookItems});
+
+  // Shizuku — só FORTE pontua alto
+  // Shizuku REF (só mencionado) pontua minimamente e não fecha positivo
+  var shizPts=shizukuForte?20:0;score+=shizPts;
+  // REF adiciona ao contexto mas não ao score
+  signals.push({id:'shizuku',label:'Shizuku — Elevação de privilégio',pts:shizPts,detected:shizukuAtivo,strong:shizukuForte,
+    detail:shizukuForte?('Shizuku em processo ATIVO. '+shizukuItems.length+' ocorrência(s). Elevação de privilégio em execução.'):
+    shizukuAtivo?('Shizuku detectado em listagem estática ('+shizukuItems.filter(function(x){return x.t==='SHIZUKU-REF';}).length+' ref). Não pontua isolado — requer correlação.'):
+    'Shizuku não detectado.',tag:'tf',items:shizukuItems});
+
+  // ADB/WD — só pontua com correlação real
+  var adbPts=adbCorr?30:!!adbGuid?6:wdAtivo||pairingRecente?2:0;score+=adbPts;
+  signals.push({id:'adb',label:'Wireless Debugging / ADB',pts:adbPts,detected:adbEvidencias>0,strong:adbCorr,
+    detail:adbCorr?('WD correlacionado com outras evidências. '+adbItems.length+' evento(s).'):
+    adbGuid?('GUID presente ('+adbGuid+'). Sem correlação suficiente para positivo.'):
+    adbEvidencias>0?'Eventos de WD detectados mas isolados — não pontuam.':'Nenhum evento de Wireless Debugging.',
+    tag:'tw',items:adbItems});
+
+  // VPN — só pontua correlacionada
+  var vpnPts=(vpnAtiva&&(apkFalso||adbCorr||certSuspeito))?15:0;score+=vpnPts;
+  signals.push({id:'vpn',label:'VPN / Túnel suspeito',pts:vpnPts,detected:vpnAtiva||localhostSuspeito,strong:vpnPts>=15,
+    detail:vpnAtiva&&vpnPts>0?'VPN não-legítima ativa correlacionada com outras evidências.':
+    vpnAtiva?'VPN ativa mas sem correlação — pode ser legítima não identificada.':
+    localhostSuspeito?'Proxy via localhost detectado.':'Nenhuma VPN suspeita.',
+    tag:'tw',items:vpnItems});
+
+  // Certificados — só ferramentas explícitas pontuam
+  var certPts=certSuspeito&&certItems.some(function(x){return x.t==='CERT-MITM';})?(apkFalso||adbCorr?15:8):0;score+=certPts;
+  signals.push({id:'cert',label:'Certificado de interceptação HTTPS',pts:certPts,detected:certSuspeito,strong:certPts>=15,
+    detail:certSuspeito?('Evidência de interceptação HTTPS. '+certItems.length+' evento(s).'):'Nenhum certificado suspeito.',
+    tag:'tf',items:certItems});
+
+  // Root sozinho — contexto apenas
+  var rootPts=(rootDetected&&!hookInjection&&!adbCorr&&!apkFalso)?5:0;score+=rootPts;
+  signals.push({id:'root',label:'Root no dispositivo',pts:rootPts,detected:rootDetected,strong:false,
+    detail:rootDetected?'Root detectado. Isolado não indica cheat — device pode ser pessoal customizado.':'Sem root detectado.',
+    tag:'tw',items:[]});
+
+  // Desinstalações — só com correlação real
+  var uninstPts=correlated?Math.min(uninstalls.sus.length*10,30):0;score+=uninstPts;
+  signals.push({id:'uninst',label:'Desinstalação suspeita correlacionada',pts:uninstPts,detected:uninstalls.sus.length>0,strong:correlated,
+    detail:uninstalls.sus.length===0?('Nenhuma suspeita. '+(uninstalls.legit.length+uninstalls.unk.length)+' legítimas filtradas ('+rawNoise+' pts de ruído bloqueados).'):
+    correlated?(uninstalls.sus.length+' pacote(s) suspeito(s) desinstalado(s) em sessão com outras evidências.'):
+    (uninstalls.sus.length+' suspeito(s) mas SEM correlação — não pontua isolado.'),
+    tag:'tw',items:[]});
+
+  // ═══════════════════════════════════
+  // SISTEMA DE CONFIANÇA FORENSE
+  // ═══════════════════════════════════
+  var sinaisFortes=0;
+  for(var i=0;i<signals.length;i++){if(signals[i].strong)sinaisFortes++;}
+  var confianca='BAIXA';
+  if(sinaisFortes>=4)confianca='MUITO ALTA';
+  else if(sinaisFortes>=3)confianca='ALTA';
+  else if(sinaisFortes>=2)confianca='MÉDIA';
+
+  // ═══════════════════════════════════
+  // VEREDITO FINAL — regras rígidas anti-FP
+  // POSITIVO exige múltiplos sinais fortes
+  // Em caso de dúvida: SUSPEITO, não POSITIVO
+  // ═══════════════════════════════════
+  var verdict;
+  // POSITIVO: precisa de combinação de sinais fortes reais
+  if(hookInjection&&(adbCorr||apkFalso)){verdict='POSITIVO';}
+  else if(apkFalso&&adbCorr&&ffRunning){verdict='POSITIVO';}
+  else if(sinaisFortes>=3&&score>=50){verdict='POSITIVO';}
+  // SUSPEITO: sinal forte mas sem confirmação dupla
+  else if((hookInjection||apkFalso||shizukuForte||adbCorr)&&score>=20){verdict='SUSPEITO';}
+  // INCONCLUSIVO: algo encontrado mas insuficiente
+  else if(score>0){verdict='INCONCLUSIVO';}
+  // LIMPO: nada relevante
+  else{verdict='LIMPO';}
+
+  var notes=[];
+  if(uninstalls.legit.length+uninstalls.unk.length>0){
+    notes.push((uninstalls.legit.length+uninstalls.unk.length)+' desinstalações legítimas filtradas — anti-FP bloqueou ~'+rawNoise+' pts de ruído.');
+  }
+  if(rootDetected&&!hookInjection&&!adbCorr&&!apkFalso){
+    notes.push('Root presente mas sem injeção, proxy ou ADB correlacionado — provavelmente device pessoal root-only.');
+  }
+  if(!ffRunning){
+    notes.push('Free Fire ausente no bugreport — análise de injeção pode ser incompleta.');
+  }
+  if(wdAtivo&&!pairingRecente&&!apkFalso&&!adbGuid){
+    notes.push('Wireless Debugging ativo mas sem pareamento recente ou proxy — possível uso legítimo de desenvolvimento.');
+  }
+  if(shizukuAtivo&&!shizukuForte){
+    notes.push('Shizuku detectado apenas em listagem estática — não indica uso ativo isoladamente.');
+  }
+
+  return{
+    verdict:verdict,score:score,confianca:confianca,
+    device:device,android:android,build:build,
+    rootDetected:rootDetected,adbGuid:adbGuid,
+    ffRunning:ffRunning,ffVersao:ffVersao,
+    correlation:adbCorr,signals:signals,
+    uninstalls:uninstalls,rawNoise:rawNoise,
+    notes:notes,hookInjection:hookInjection
+  };
+}
+function exibeA(r){
+  var vb=document.getElementById('verdBox');
+  var vcls=r.verdict==='POSITIVO'?'pos':r.verdict==='SUSPEITO'?'sus':r.verdict==='INCONCLUSIVO'?'inc':'neg';
+  var vico=r.verdict==='POSITIVO'?'🔴':r.verdict==='SUSPEITO'?'🟠':r.verdict==='INCONCLUSIVO'?'🟡':'🟢';
+  vb.className='verd '+vcls;
+  vb.innerHTML='<div class="ve">'+vico+'</div><div><div class="vt">'+r.verdict+'</div><div class="vs">Score: '+r.score+' pts | FF: '+(r.ffRunning?'✔':'✗')+' | Anti-FP ativo</div></div>';
+  // Device
+  var dg=document.getElementById('devG');dg.innerHTML='';
+  var campos=[{l:'Modelo',v:r.device||'?'},{l:'Android',v:r.android||'?'},{l:'Build',v:r.build||'?'},{l:'Root',v:r.rootDetected?'SIM ⚠️':'Não',sus:r.rootDetected},{l:'FF Versão',v:r.ffVersao||'?'},{l:'ADB GUID',v:r.adbGuid||'Não encontrado',sus:!!r.adbGuid}];
+  for(var i=0;i<campos.length;i++){
+    var c=campos[i];var d=document.createElement('div');d.className='di';
+    d.innerHTML='<div class="dl">'+c.l+'</div><div class="dv '+(c.sus?'sus':'')+'">'+esc(c.v)+'</div>';dg.appendChild(d);
+  }
+  // Noise
+  if(r.notes&&r.notes.length){
+    var nb=document.getElementById('noiseBox');nb.style.display='block';nb.className='noise-box';
+    nb.innerHTML='<div class="noise-t">🛡️ ANTI-FALSO-POSITIVO</div>'+r.notes.map(function(n){return '<div class="noise-d">'+esc(n)+'</div>';}).join('');
+  }
+  // Motivos
+  if(r.verdict==='POSITIVO'||r.verdict==='SUSPEITO'){
+    var mb=document.getElementById('motivBox');mb.style.display='block';mb.className='mb';
+    mb.innerHTML='<div class="mb-t">📋 MOTIVOS DETECTADOS</div>';
+    for(var i=0;i<r.signals.length;i++){
+      var s=r.signals[i];if(!s.detected||!s.pts)continue;
+      var d=document.createElement('div');d.className='mv';
+      d.innerHTML='<span>•</span><div><span>'+esc(s.label)+'</span><span class="mw">'+esc(s.detail)+'</span></div>';mb.appendChild(d);
+    }
+  }
+  // Score
+  var sr=document.getElementById('stRows');sr.innerHTML='';
+  for(var i=0;i<r.signals.length;i++){
+    var s=r.signals[i];var d=document.createElement('div');d.className='st-r';
+    var cls=s.pts>=20?'sh':s.pts>0?'sl':'s0';
+    d.innerHTML='<span>'+(s.strong?'🔴 ':'')+esc(s.label)+'</span><span class="sp '+cls+'">'+s.pts+' pts</span>';sr.appendChild(d);
+  }
+  var tot=document.createElement('div');tot.className='st-r tot';
+  var tcls=r.verdict==='POSITIVO'?'sh':r.verdict==='SUSPEITO'?'sw':r.score>0?'sl':'sg';
+  tot.innerHTML='<span>TOTAL</span><span class="sp '+tcls+'">'+r.score+' pts</span>';sr.appendChild(tot);
+  // Evidências
+  var es=document.getElementById('evidSecs');es.innerHTML='';
+  for(var i=0;i<r.signals.length;i++){
+    var s=r.signals[i];
+    var items=s.items||[];
+    if(!items.length)continue;
+    var id='ev_'+s.id;var icon=s.tag==='tf'?'🔴':'🟡';
+    var w=document.createElement('div');w.className='es';
+    var itemsHtml=items.slice(0,15).map(function(ev){return '<div class="ei"><span class="eln">'+(ev.n?'L.'+ev.n:'—')+'</span><span class="etag '+s.tag+'" style="margin-right:5px">'+esc(ev.t)+'</span><span class="el2">'+esc(ev.l)+'</span><span class="ew">↳ '+esc(ev.w)+'</span></div>';}).join('');
+    if(items.length>15)itemsHtml+='<div class="ei" style="color:var(--mu)">+' +(items.length-15)+' mais</div>';
+    w.innerHTML='<div class="eh" onclick="tog(\''+id+'\')"><span class="etag '+s.tag+'">'+icon+'</span><span class="el">'+esc(s.label)+'</span><span class="ec">'+items.length+'</span><span class="ea" id="a_'+id+'">▶</span></div><div class="eb" id="b_'+id+'">'+itemsHtml+'</div>';
+    es.appendChild(w);
+  }
+  if(r.uninstalls.sus.length){
+    var id2='ev_uninst';var w2=document.createElement('div');w2.className='es';
+    var uHtml=r.uninstalls.sus.map(function(u){return '<div class="ei"><span class="etag tw" style="margin-right:5px">PKG</span>'+esc(u)+'</div>';}).join('');
+    w2.innerHTML='<div class="eh" onclick="tog(\''+id2+'\')"><span class="etag tw">🟡</span><span class="el">Desinstalações suspeitas ('+r.uninstalls.sus.length+')</span><span class="ea" id="a_'+id2+'">▶</span></div><div class="eb" id="b_'+id2+'">'+uHtml+'</div>';
+    es.appendChild(w2);
+  }
+}
+
+function geraRelA(r){
+  var SEP='════════════════════════════════════════════════════════════════';
+  var SEP2='────────────────────────────────────────────────────────────────';
+  var ls=[];
+  ls.push(SEP);
+  ls.push('  GOLDEN ARCHANGEL — RELATÓRIO FORENSE COMPLETO');
+  ls.push('  Scanner: Tela SS  |  by Tela SS');
+  ls.push('  Data da análise: '+new Date().toLocaleString('pt-BR'));
+  ls.push(SEP);
+  ls.push('');
+  ls.push('┌─ VEREDITO FINAL ─────────────────────────────────────────────');
+  ls.push('│  '+r.verdict);
+  ls.push('│  Score total: '+r.score+' pts  |  Anti-FP ativo');
+  ls.push('└──────────────────────────────────────────────────────────────');
+  ls.push('');
+  ls.push('┌─ INFORMAÇÕES DO DISPOSITIVO ─────────────────────────────────');
+  ls.push('│  Modelo    : '+(r.device||'Não identificado'));
+  ls.push('│  Android   : '+(r.android||'?'));
+  ls.push('│  Build     : '+(r.build||'?'));
+  ls.push('│  Root      : '+(r.rootDetected?'SIM ⚠️':'Não detectado'));
+  ls.push('│  FF Versão : '+(r.ffVersao||'?'));
+  ls.push('│  FF Ativo  : '+(r.ffRunning?'✔ Presente no bugreport':'✗ Ausente'));
+  ls.push('│  ADB GUID  : '+(r.adbGuid||'Não encontrado'));
+  ls.push('│  Correlação ADB+FF: '+(r.correlation?'✔ SIM — ADB ativo com FF rodando':'✗ NÃO'));
+  ls.push('└──────────────────────────────────────────────────────────────');
+  ls.push('');
+
+  if(r.rawNoise>0){
+    ls.push('┌─ ANTI-FALSO-POSITIVO ─────────────────────────────────────────');
+    ls.push('│  '+r.rawNoise+' pts de ruído bloqueados');
+    ls.push('│  Desinstalações legítimas filtradas: '+(r.uninstalls.legit.length+r.uninstalls.unk.length)+' pacotes');
+    if(r.notes&&r.notes.length){for(var ni=0;ni<r.notes.length;ni++){ls.push('│  ⚠ '+r.notes[ni]);}}
+    ls.push('└──────────────────────────────────────────────────────────────');
+    ls.push('');
+  }
+
+  ls.push('┌─ PONTUAÇÃO POR SINAL ─────────────────────────────────────────');
+  for(var i=0;i<r.signals.length;i++){
+    var s=r.signals[i];
+    var status=s.detected?(s.strong?'🔴 FORTE':'🟡 DETECTADO'):'⚪ NÃO DETECTADO';
+    ls.push('│  '+status+' — '+s.label+' ('+s.pts+' pts)');
+  }
+  ls.push('│  '+SEP2.slice(3));
+  ls.push('│  TOTAL: '+r.score+' pts');
+  ls.push('└──────────────────────────────────────────────────────────────');
+  ls.push('');
+
+  ls.push('┌─ EVIDÊNCIAS DETALHADAS ───────────────────────────────────────');
+  var temEvidencias=false;
+  for(var i=0;i<r.signals.length;i++){
+    var s=r.signals[i];
+    if(!s.detected&&!s.pts)continue;
+    ls.push('│');
+    ls.push('│  ── '+s.label.toUpperCase()+' ──');
+    ls.push('│  Status: '+(s.strong?'FORTE':'REFERÊNCIA')+'  |  Pontuação: '+s.pts+' pts');
+    ls.push('│  Análise: '+s.detail);
+    if(s.items&&s.items.length){
+      temEvidencias=true;
+      ls.push('│  Ocorrências ('+s.items.length+'):');
+      for(var j=0;j<s.items.length;j++){
+        var ev=s.items[j];
+        ls.push('│');
+        ls.push('│    ['+ev.t+'] Linha '+(ev.n||'—'));
+        ls.push('│    Linha completa:');
+        ls.push('│      '+ev.l);
+        ls.push('│    Motivo:');
+        ls.push('│      ↳ '+ev.w);
+      }
+    }
+  }
+  if(r.uninstalls&&r.uninstalls.sus.length){
+    temEvidencias=true;
+    ls.push('│');
+    ls.push('│  ── DESINSTALAÇÕES SUSPEITAS ──');
+    ls.push('│  Total: '+r.uninstalls.sus.length+' pacoto(s) suspeito(s)');
+    for(var i=0;i<r.uninstalls.sus.length;i++){
+      ls.push('│    [PKG] '+r.uninstalls.sus[i]);
+    }
+  }
+  if(!temEvidencias){ls.push('│  Nenhuma evidência com linhas exatas encontrada.');}
+  ls.push('└──────────────────────────────────────────────────────────────');
+  ls.push('');
+
+  // Análise de correlação
+  ls.push('┌─ CORRELAÇÃO ──────────────────────────────────────────────────');
+  var corrs=[];
+  for(var i=0;i<r.signals.length;i++){if(r.signals[i].detected&&r.signals[i].pts>0)corrs.push(r.signals[i].label);}
+  if(corrs.length===0){ls.push('│  Nenhuma correlação detectada.');}
+  else if(corrs.length===1){ls.push('│  Confiança: BAIXA — apenas 1 sinal detectado');ls.push('│  Sinal: '+corrs[0]);}
+  else if(corrs.length===2){ls.push('│  Confiança: MÉDIA — 2 sinais correlacionados');for(var i=0;i<corrs.length;i++)ls.push('│  + '+corrs[i]);}
+  else if(corrs.length===3){ls.push('│  Confiança: ALTA — 3+ sinais correlacionados');for(var i=0;i<corrs.length;i++)ls.push('│  + '+corrs[i]);}
+  else{ls.push('│  Confiança: MUITO ALTA — múltiplos sinais correlacionados');for(var i=0;i<corrs.length;i++)ls.push('│  + '+corrs[i]);}
+  ls.push('└──────────────────────────────────────────────────────────────');
+  ls.push('');
+
+  // Explicações legítimas possíveis
+  ls.push('┌─ POSSÍVEIS EXPLICAÇÕES LEGÍTIMAS ────────────────────────────');
+  if(r.adbGuid&&!r.correlation){ls.push('│  • ADB Wi-Fi pode ser de sessão de desenvolvimento anterior.');}
+  if(r.rootDetected&&!r.hookInjection){ls.push('│  • Root pode ser de device pessoal para customização — sem injeção detectada no FF.');}
+  if(!r.ffRunning){ls.push('│  • Free Fire não estava ativo durante o bugreport — pode reduzir a precisão da análise.');}
+  if(corrs.length<=1){ls.push('│  • Evidências insuficientes para excluir uso legítimo.');}
+  if(corrs.length===0){ls.push('│  • Nenhuma evidência de uso malicioso encontrada.');}
+  ls.push('└──────────────────────────────────────────────────────────────');
+  ls.push('');
+
+  ls.push(SEP);
+  ls.push('  o erro do malandro é achar que só a mãe dele fez filho esperto,');
+  ls.push('  Proxy Android lixo · Golden Archangel · by Tela SS');
+  ls.push(SEP);
+  relAt=ls.join('\n');
+}
+
+// ── iOS ──
+var TABELA=[
+  {p:'78f',cat:'Zeex free/vip',tag:'tz',pts:5},{p:'d14',cat:'Zeex free/vip',tag:'tz',pts:5},{p:'d16',cat:'Zeex free/vip',tag:'tz',pts:5},{p:'140',cat:'Zeex free/vip',tag:'tz',pts:5},{p:'06',cat:'Zeex free/vip',tag:'tz',pts:5},
+  {p:'1ea',cat:'Fatality bypass',tag:'tfa',pts:5},{p:'b0',cat:'Fatality bypass',tag:'tfa',pts:5},{p:'2c',cat:'Fatality bypass',tag:'tfa',pts:5},{p:'9d',cat:'Fatality bypass',tag:'tfa',pts:5},
+  {p:'b9',cat:'Luxe cheats',tag:'tlx',pts:5},{p:'a4',cat:'Luxe cheats',tag:'tlx',pts:5},{p:'com.luxebypass',cat:'Luxe cheats',tag:'tlx',pts:5},
+  {p:'com.xtremo.mobile',cat:'XTREMO',tag:'tx',pts:5},
+  {p:'70a',cat:'Dash',tag:'td',pts:5},{p:'dash.proxy',cat:'Dash',tag:'td',pts:5},
+  {p:'vip.unc0ver',cat:'Jailbreak',tag:'tj',pts:4},
+  {p:'14',cat:'Desconhecida',tag:'tdk',pts:3},{p:'84',cat:'Desconhecida',tag:'tdk',pts:3},{p:'7d',cat:'Desconhecida',tag:'tdk',pts:3},{p:'60a',cat:'Desconhecida',tag:'tdk',pts:3},{p:'051',cat:'Desconhecida',tag:'tdk',pts:3},{p:'3c4',cat:'Desconhecida',tag:'tdk',pts:3},{p:'ae7',cat:'Desconhecida',tag:'tdk',pts:3},{p:'0af',cat:'Desconhecida',tag:'tdk',pts:3},{p:'proxyady',cat:'Desconhecida',tag:'tdk',pts:4},{p:'704',cat:'Desconhecida',tag:'tdk',pts:3},{p:'0d',cat:'Desconhecida',tag:'tdk',pts:3},{p:'40e',cat:'Desconhecida',tag:'tdk',pts:3},{p:'59ac',cat:'Desconhecida',tag:'tdk',pts:3},{p:'90eb',cat:'Desconhecida',tag:'tdk',pts:3},{p:'bd32',cat:'Desconhecida',tag:'tdk',pts:3},{p:'739',cat:'Desconhecida',tag:'tdk',pts:3},{p:'76d',cat:'Desconhecida',tag:'tdk',pts:3},{p:'4a',cat:'Desconhecida',tag:'tdk',pts:3},{p:'b4',cat:'Desconhecida',tag:'tdk',pts:3},{p:'69',cat:'Desconhecida',tag:'tdk',pts:3},{p:'62',cat:'Desconhecida',tag:'tdk',pts:3},{p:'bd',cat:'Desconhecida',tag:'tdk',pts:3},{p:'28a',cat:'Desconhecida',tag:'tdk',pts:3},{p:'0b',cat:'Desconhecida',tag:'tdk',pts:3},{p:'06a',cat:'Desconhecida',tag:'tdk',pts:3},{p:'4cf',cat:'Desconhecida',tag:'tdk',pts:3},{p:'d03',cat:'Desconhecida',tag:'tdk',pts:3},{p:'a4c',cat:'Desconhecida',tag:'tdk',pts:3},{p:'mit',cat:'Desconhecida',tag:'tdk',pts:3},{p:'80',cat:'Desconhecida',tag:'tdk',pts:3},
+];
+var PS=['SystemProfileRestrictions','SystemClientRestrictions','SystemSettings','EffectiveSettings','Restrictions'];
+
+function analisarI(){
+  var ls=fcAt.split('\n');
+  var cats={};
+  for(var i=0;i<TABELA.length;i++){var it=TABELA[i];if(!cats[it.cat])cats[it.cat]={tag:it.tag,score:0,dets:[]};}
+  var total=0,pastaAt='Desconhecida';
+  runSteps([
+    {l:'Lendo arquivo plist',d:400,fn:function(){return slp(10);}},
+    {l:'Mapeando pastas sys iOS',d:900,fn:function(){
+      for(var idx=0;idx<ls.length;idx++){
+        var l=ls[idx].trim();
+        for(var j=0;j<PS.length;j++){if(l.indexOf(PS[j])>=0)pastaAt=PS[j];}
+        var vals=[];
+        var mm;
+        var rk=/<key>([^<]+)<\/key>/gi;while((mm=rk.exec(l))!==null)vals.push(mm[1]);
+        var rs=/<string>([^<]+)<\/string>/gi;while((mm=rs.exec(l))!==null)vals.push(mm[1]);
+        vals.push(l.replace(/<[^>]+>/g,'').trim());
+        for(var vi=0;vi<vals.length;vi++){
+          var valor=vals[vi];if(!valor||valor.length<2)continue;
+          for(var ti=0;ti<TABELA.length;ti++){
+            var it=TABELA[ti];
+            var pref=it.p.toLowerCase(),val=valor.toLowerCase().trim();
+            var match=pref.indexOf('.')>=0?val.indexOf(pref)>=0:val.indexOf(pref)===0;
+            if(match&&val.length>=pref.length){cats[it.cat].score+=it.pts;total+=it.pts;cats[it.cat].dets.push({pasta:pastaAt,valor:valor.trim(),pref:it.p,linha:idx+1,raw:l.slice(0,150)});}
+          }
+        }
+      }
+      return slp(10);
+    }},
+    {l:'Consolidando resultado',d:300,fn:function(){logL(total>0?'e':'ok','Score: '+total+' pts');return slp(10);}},
+  ]).then(function(){
+    addHist({d:new Date().toLocaleString('pt-BR'),p:'ios',v:total>=3?'POSITIVO':total>0?'INCONCLUSIVO':'LIMPO',s:total,dev:'iOS Device'});
+    return slp(400);
+  }).then(function(){
+    document.getElementById('ldV').style.display='none';
+    document.getElementById('resV').style.display='flex';
+    exibeI(cats,total);
+  });
+}
+
+function exibeI(cats,total){
+  var thr=3;
+  var vb=document.getElementById('verdBox');
+  var vcls=total>=thr?'pos':total>0?'inc':'neg';
+  var vico=total>=thr?'🔴':total>0?'🟡':'🟢';
+  var vtxt=total>=thr?'PROXY / CHEAT DETECTADO':total>0?'INCONCLUSIVO':'NEGATIVO — LIMPO';
+  vb.className='verd '+vcls;
+  vb.innerHTML='<div class="ve">'+vico+'</div><div><div class="vt">'+vtxt+'</div><div class="vs">Score: '+total+' pts | iOS</div></div>';
+  document.getElementById('devBox').style.display='none';
+  document.getElementById('noiseBox').style.display='none';
+  document.getElementById('motivBox').style.display='none';
+  var sr=document.getElementById('stRows');sr.innerHTML='';
+  var ckeys=Object.keys(cats);
+  for(var i=0;i<ckeys.length;i++){
+    var cat=ckeys[i];var d2=cats[cat];if(!d2.score)continue;
+    var row=document.createElement('div');row.className='st-r';
+    row.innerHTML='<span>'+cat+'</span><span class="sp '+(d2.score>=5?'sh':'sl')+'">'+d2.score+' pts ('+d2.dets.length+')</span>';sr.appendChild(row);
+  }
+  var tot=document.createElement('div');tot.className='st-r tot';
+  tot.innerHTML='<span>TOTAL</span><span class="sp '+(total>=thr?'sh':total>0?'sl':'sg')+'">'+total+' pts</span>';sr.appendChild(tot);
+  var es=document.getElementById('evidSecs');es.innerHTML='';
+  for(var i=0;i<ckeys.length;i++){
+    var cat=ckeys[i];var d2=cats[cat];if(!d2.dets.length)continue;
+    var id3='ios_'+cat.replace(/[^a-z0-9]/gi,'_');
+    var icon2=d2.tag==='tz'?'🟣':d2.tag==='tfa'?'🔴':d2.tag==='tlx'?'🔵':d2.tag==='tx'?'🟡':d2.tag==='td'?'🟢':d2.tag==='tj'?'🟠':'⚪';
+    var w3=document.createElement('div');w3.className='es';
+    var dHtml=d2.dets.slice(0,20).map(function(det){return '<div class="ei"><span style="color:var(--g);margin-right:4px">📂 '+det.pasta+'</span><span class="etag '+d2.tag+'">prefixo: '+det.pref+'</span><span class="el2">name is <b style="color:var(--red)">'+esc(det.valor)+'</b></span><span class="ew">'+esc(det.raw)+'</span></div>';}).join('');
+    if(d2.dets.length>20)dHtml+='<div class="ei" style="color:var(--mu)">+'+(d2.dets.length-20)+' mais</div>';
+    w3.innerHTML='<div class="eh" onclick="tog(\''+id3+'\')"><span class="etag '+d2.tag+'">'+icon2+' '+cat+'</span><span class="el"></span><span class="ec">'+d2.dets.length+'</span><span class="ea" id="a_'+id3+'">▶</span></div><div class="eb" id="b_'+id3+'">'+dHtml+'</div>';
+    es.appendChild(w3);
+  }
+  relAt='════ GOLDEN ARCHANGEL — iOS ════\nScanner: Tela SS | Data: '+new Date().toLocaleString('pt-BR')+'\nVEREDITO: '+(total>=thr?'POSITIVO':total>0?'INCONCLUSIVO':'LIMPO')+' | Score: '+total+' pts\n\n'+ckeys.filter(function(k){return cats[k].dets.length;}).map(function(k){return '── '+k+' ('+cats[k].dets.length+') ──\n'+cats[k].dets.map(function(det){return '   '+det.pasta+' — name is '+det.valor;}).join('\n');}).join('\n\n')+'\n\no erro do malandro é achar que só a mãe dele fez filho esperto, Proxy Android lixo';
+}
+
+window.dlRel=function(){
+  var b=new Blob([relAt],{type:'text/plain'});var a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='GoldenArchangel_'+plat+'_'+new Date().toISOString().slice(0,10)+'.txt';a.click();
+};
+
+window.tog=function(id){
+  document.getElementById('b_'+id).classList.toggle('on');
+  document.getElementById('a_'+id).classList.toggle('on');
+};
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+
+// ══ UPLOAD — LISTENERS ══
+document.getElementById('fiA').addEventListener('change',function(e){
+  if(e.target.files&&e.target.files[0])lerArq(e.target.files[0]);
+});
+(function(){
+  var uzEl=document.getElementById('uzA');
+  uzEl.addEventListener('dragover',function(e){e.preventDefault();uzEl.classList.add('drag');});
+  uzEl.addEventListener('dragleave',function(){uzEl.classList.remove('drag');});
+  uzEl.addEventListener('drop',function(e){
+    e.preventDefault();uzEl.classList.remove('drag');
+    if(e.dataTransfer&&e.dataTransfer.files[0])lerArq(e.dataTransfer.files[0]);
+  });
+})();
+
+function lerArq(f){
+  var fn=document.getElementById('uzFn');
+  fn.textContent='📎 '+f.name;
+  fn.style.display='block';
+  var r=new FileReader();
+  r.onload=function(ev){
+    fcAt=ev.target.result;
+    document.getElementById('sbtn').disabled=false;
+  };
+  r.onerror=function(){
+    alert('Erro ao ler o arquivo. Tente novamente.');
+  };
+  r.readAsText(f,'utf-8');
+}
+
+// ══ FUNÇÕES AUXILIARES ══
+function slp(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+function logL(t,m){
+  var d=document.createElement('div');
+  d.className='ll-'+t;
+  d.textContent='> '+m;
+  var tl=document.getElementById('llog');
+  tl.appendChild(d);
+  tl.scrollTop=tl.scrollHeight;
+}
+
+function runSteps(steps){
+  document.getElementById('lss').innerHTML=steps.map(function(s,i){
+    return '<div class="ls"><div class="ls-h"><span>'+s.l+'</span><span id="lsp'+i+'">0%</span></div><div class="ls-b"><div class="ls-f" id="lsf'+i+'"></div></div></div>';
+  }).join('');
+  var idx=0;
+  function next(){
+    if(idx>=steps.length)return Promise.resolve();
+    var s=steps[idx];var i=idx;idx++;
+    logL('i',s.l+'...');
+    var p=0;
+    function tick(){
+      if(p>100){
+        return s.fn().then(function(){logL('ok','✔ '+s.l);return next();});
+      }
+      document.getElementById('lsf'+i).style.width=p+'%';
+      document.getElementById('lsp'+i).textContent=p+'%';
+      p+=5;
+      return slp(s.d/20).then(tick);
+    }
+    return tick();
+  }
+  return next();
+}
+
+function analisarA(){
+  var resultado={};
+  runSteps([
+    {l:'Lendo dispositivo',d:400,fn:function(){logL('i','Extraindo metadados...');return slp(10);}},
+    {l:'Verificando APK Proxy (Drip/Termux/Brevent)',d:600,fn:function(){logL('i','Checando proxies conhecidos...');return slp(10);}},
+    {l:'Verificando Hook/Root no Free Fire',d:600,fn:function(){logL('i','Checando injeção no Free Fire...');return slp(10);}},
+    {l:'Verificando Shizuku',d:500,fn:function(){logL('i','Varredura de Shizuku/elevação de privilégio...');return slp(10);}},
+    {l:'Verificando Wireless Debugging / ADB',d:400,fn:function(){logL('i','Buscando eventos de pareamento...');return slp(10);}},
+    {l:'Verificando VPN / Certificados',d:400,fn:function(){logL('i','Checando rede e certificados...');return slp(10);}},
+    {l:'Classificando desinstalações (Anti-FP)',d:600,fn:function(){logL('i','Filtrando apps legítimos...');return slp(10);}},
+    {l:'Calculando veredito',d:300,fn:function(){
+      resultado=analyzeAndroid(fcAt);
+      var v=resultado.verdict;
+      logL(v==='POSITIVO'||v==='SUSPEITO'?'e':v==='INCONCLUSIVO'?'w':'ok',
+        'VEREDITO: '+v+' | Score: '+resultado.score+' pts | Confiança: '+resultado.confianca);
+      if(resultado.rawNoise>0)logL('ok','Anti-FP: '+resultado.rawNoise+' pts de ruído bloqueados');
+      return slp(10);
+    }},
+  ]).then(function(){
+    return slp(500);
+  }).then(function(){
+    addHist({d:new Date().toLocaleString('pt-BR'),p:'android',v:resultado.verdict,s:resultado.score,dev:resultado.device});
+    document.getElementById('ldV').style.display='none';
+    document.getElementById('resV').style.display='flex';
+    exibeA(resultado);
+    geraRelA(resultado);
+  });
+}
+
+// ══ FUNÇÕES EXPOSTAS AO WINDOW ══
+window.selPlat=function(p){
+  plat=p;fcAt=null;
+  document.getElementById('vPlat').style.display='none';
+  document.getElementById('vScan').style.display='flex';
+  document.getElementById('ldV').style.display='none';
+  document.getElementById('resV').style.display='none';
+  document.getElementById('sbtn').style.display='block';
+  document.getElementById('uzA').style.display='block';
+  document.getElementById('scanTit').textContent=p==='android'?'🤖 ANDROID':'🍎 iOS';
+  document.getElementById('uzIc').textContent=p==='android'?'📄':'📱';
+  document.getElementById('uzT').textContent=p==='android'?'Arraste o bugreport aqui':'Arraste o plist aqui';
+  document.getElementById('uzH').innerHTML=p==='android'?'Arquivo <b>.txt</b> do Android':'Arquivo <b>.plist</b> do sysdiagnose iOS';
+  document.getElementById('uzFn').style.display='none';
+  document.getElementById('sbtn').disabled=true;
+  document.getElementById('fiA').value='';
+};
+
+window.backPlat=function(){
+  document.getElementById('vPlat').style.display='block';
+  document.getElementById('vScan').style.display='none';
+};
+
+window.novaAnal=function(){window.backPlat();};
+
+window.iniciarAnalise=function(){
+  document.getElementById('sbtn').style.display='none';
+  document.getElementById('uzA').style.display='none';
+  document.getElementById('ldV').style.display='block';
+  document.getElementById('resV').style.display='none';
+  document.getElementById('llog').innerHTML='';
+  if(plat==='android'){analisarA();}else{analisarI();}
+};
+
+})();
+</script>
+</body>
+</html>
